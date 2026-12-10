@@ -5,8 +5,12 @@
 /* Shared soft map art keeps antialiased edges. Major architecture, clouds,
    UI and canonical avatars retain their existing rendering. */
 var SOFT_FOLIAGE={};
-SOFT_FOLIAGE['miami-art-deco']='art/world/landmarks/miami-art-deco.png';
-SOFT_FOLIAGE['florida-palm']='art/world/vegetation/florida-palm.png';
+['miami','orlando','tampa','st-petersburg','cape-canaveral','west-palm-beach','sarasota','fort-myers','jacksonville','key-west'].forEach(function(n){SOFT_FOLIAGE['fl-city-'+n]='art/world/florida/cities/'+n+'.png';});
+['palm-tall','palm-small','palm-bent','mangrove','reeds','lily-pond','pink-blossom-tree','green-bush'].forEach(function(n){SOFT_FOLIAGE['fl-nature-'+n]='art/world/florida/nature/'+n+'.png';});
+['lifeguard-hut','beach-umbrella-chairs','yacht','sailboat','flamingo','alligator','manatee'].forEach(function(n){SOFT_FOLIAGE['fl-prop-'+n]='art/world/florida/props/'+n+'.png';});
+SOFT_FOLIAGE['fl-florida-sign']='art/world/florida/ui/florida-sign.png';
+SOFT_FOLIAGE['fl-heart-pin']='art/world/florida/ui/heart-pin.png';
+SOFT_FOLIAGE['fl-arched-bridge']='art/world/florida/roads-bridges/arched-bridge.png';
 [['pine',['pack-pine','tree-pine','story-pine']],['pine-tall',['pack-pine-tall']],['oak',['pack-oak','tree-oak','story-oak']],['cherry',['pack-cherry','tree-cherry','story-cherry']],['crimson',['pack-crimson']],['bush',['pack-bush','bush','bush-pink']],['flowers',['pack-flowers','flowers','flowers2','flowers3','flowers4']],['rocks',['pack-rocks','rock']],['grass',['pack-grass']]].forEach(function(group){group[1].forEach(function(name){SOFT_FOLIAGE[name]='art/world/soft/'+group[0]+'.png';});});
 [['ridge',['soft-ridge']],['hills',['soft-hills']],['waterfall',['soft-waterfall']],['bridge',['pack-bridge','story-bridge']],['dock',['pack-dock','story-pier']],['bench',['bench']],['lamp',['lamp']],['boat',['pack-boat','boat']],['cottage',['story-cottage']]].forEach(function(group){group[1].forEach(function(name){SOFT_FOLIAGE[name]='art/world/soft-scenery/'+group[0]+'.png';});});
 [['castle',['story-castle','castle-pink']],['blue-home',['blue-cottage-map','cottage']],['post-office',['civic-post-office','story-post-office']],['capitol',['pack-capitol']],['monument',['pack-monument']],['lighthouse',['story-lighthouse','lighthouse']]].forEach(function(group){group[1].forEach(function(name){SOFT_FOLIAGE[name]='art/world/soft-buildings/'+group[0]+'.png';});});
@@ -17,7 +21,7 @@ var ART = {}, ARTSIZED = {}, SOFT_SOURCES = {};
 function artLoad(name) {
   if (ART[name]) return ART[name];
   if(SOFT_FOLIAGE[name]&&SOFT_SOURCES[SOFT_FOLIAGE[name]])return ART[name]=SOFT_SOURCES[SOFT_FOLIAGE[name]];
-  var e = ART[name] = { ok: false, soft:!!SOFT_FOLIAGE[name] }, im = new Image();
+  var e = ART[name] = { ok: false, soft:!!SOFT_FOLIAGE[name]&&name.indexOf('fl-')!==0 }, im = new Image();
   if(e.soft)SOFT_SOURCES[SOFT_FOLIAGE[name]]=e;
   im.onload = function () { e.img = im; e.ok = true; if (typeof baseDirty !== 'undefined') baseDirty = true; if(typeof requestMapDraw==='function'&&W)requestMapDraw(); };
   im.onerror = function () { e.bad = true; };
@@ -62,12 +66,12 @@ function drawArt(g, name, x, y, h, res) {
   if(limit&&asset.ok)h=Math.min(h,h*limit*asset.img.height/asset.img.width);
   /* Large close-zoom clouds reuse their source, not giant per-height canvases. */
   if(name.indexOf('soft-cloud-')===0&&asset.ok){var cw=h*asset.img.width/asset.img.height;g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(asset.img,x-cw/2,y-h,cw,h);g.restore();return{x:x-cw/2,y:y-h,w:cw,h:h};}
-  if(SOFT_FOLIAGE[name])res=Math.max(2,res||1);
+  if(asset.soft)res=Math.max(2,res||1);
   var c = artSized(name, h, res);
   if (!c) return null;
   var w = c.width / (res || 1), hh = c.height / (res || 1), pad = (c.pad || 0) / (res || 1);
-  g.save(); g.imageSmoothingEnabled = !!SOFT_FOLIAGE[name];
-  if(SOFT_FOLIAGE[name])g.imageSmoothingQuality='high';
+  g.save(); g.imageSmoothingEnabled = asset.soft;
+  if(asset.soft)g.imageSmoothingQuality='high';
   g.drawImage(c, Math.round(x - w / 2), Math.round(y - hh + pad), w, hh);
   g.restore();
   return { x: x - w / 2, y: y - hh, w: w, h: hh };

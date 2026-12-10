@@ -31,7 +31,7 @@ var SPECIAL_REGIONS = {
     ],portals:[],ripples:[{u:.86,v:.70},{u:.75,v:.76}],waterfall:{u:.15,v:.69}
   },
   'florida-area': {
-    id:'florida-area',city:'miami',name:'Miami',level:'area',asset:'florida-area',worldIcon:'miami-art-deco',
+    id:'florida-area',city:'miami',name:'Miami',level:'area',asset:'florida-area',worldIcon:'fl-city-miami',
     anchor:{lat:25.7617,lng:-80.1918},worldZoom:8.2,zoomRange:[1,3],focus:{u:.68,v:.60},
     points:[
       {id:'jacksonville',name:'Jacksonville',lat:30.3322,lng:-81.6557,u:.58,v:.11},

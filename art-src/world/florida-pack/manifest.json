@@ -1,0 +1,762 @@
+{
+  "assets": [
+    {
+      "id": "miami",
+      "file": "cities/miami.png",
+      "category": "cities",
+      "width": 236,
+      "height": 109,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "seamless": false
+    },
+    {
+      "id": "orlando",
+      "file": "cities/orlando.png",
+      "category": "cities",
+      "width": 193,
+      "height": 120,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "seamless": false
+    },
+    {
+      "id": "tampa",
+      "file": "cities/tampa.png",
+      "category": "cities",
+      "width": 160,
+      "height": 99,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "seamless": false
+    },
+    {
+      "id": "st-petersburg",
+      "file": "cities/st-petersburg.png",
+      "category": "cities",
+      "width": 152,
+      "height": 100,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "seamless": false
+    },
+    {
+      "id": "cape-canaveral",
+      "file": "cities/cape-canaveral.png",
+      "category": "cities",
+      "width": 176,
+      "height": 105,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "seamless": false
+    },
+    {
+      "id": "west-palm-beach",
+      "file": "cities/west-palm-beach.png",
+      "category": "cities",
+      "width": 208,
+      "height": 84,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "seamless": false
+    },
+    {
+      "id": "sarasota",
+      "file": "cities/sarasota.png",
+      "category": "cities",
+      "width": 163,
+      "height": 75,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "seamless": false
+    },
+    {
+      "id": "fort-myers",
+      "file": "cities/fort-myers.png",
+      "category": "cities",
+      "width": 162,
+      "height": 74,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "seamless": false
+    },
+    {
+      "id": "jacksonville",
+      "file": "cities/jacksonville.png",
+      "category": "cities",
+      "width": 224,
+      "height": 83,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "seamless": false
+    },
+    {
+      "id": "key-west",
+      "file": "cities/key-west.png",
+      "category": "cities",
+      "width": 192,
+      "height": 89,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "seamless": false
+    },
+    {
+      "id": "road-curve-left",
+      "file": "roads-bridges/road-curve-left.png",
+      "category": "roads-bridges",
+      "width": 64,
+      "height": 69,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "road-straight",
+      "file": "roads-bridges/road-straight.png",
+      "category": "roads-bridges",
+      "width": 87,
+      "height": 39,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "road-curve-right",
+      "file": "roads-bridges/road-curve-right.png",
+      "category": "roads-bridges",
+      "width": 73,
+      "height": 63,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "road-t-junction",
+      "file": "roads-bridges/road-t-junction.png",
+      "category": "roads-bridges",
+      "width": 80,
+      "height": 68,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "road-crossroads",
+      "file": "roads-bridges/road-crossroads.png",
+      "category": "roads-bridges",
+      "width": 72,
+      "height": 73,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "interstate-95",
+      "file": "roads-bridges/interstate-95.png",
+      "category": "roads-bridges",
+      "width": 54,
+      "height": 54,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "interstate-75",
+      "file": "roads-bridges/interstate-75.png",
+      "category": "roads-bridges",
+      "width": 53,
+      "height": 54,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "arched-bridge",
+      "file": "roads-bridges/arched-bridge.png",
+      "category": "roads-bridges",
+      "width": 216,
+      "height": 52,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "cable-stayed-bridge",
+      "file": "roads-bridges/cable-stayed-bridge.png",
+      "category": "roads-bridges",
+      "width": 248,
+      "height": 69,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "pier-bridge",
+      "file": "roads-bridges/pier-bridge.png",
+      "category": "roads-bridges",
+      "width": 124,
+      "height": 55,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "palm-tall",
+      "file": "nature/palm-tall.png",
+      "category": "nature",
+      "width": 65,
+      "height": 86,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "palm-small",
+      "file": "nature/palm-small.png",
+      "category": "nature",
+      "width": 39,
+      "height": 49,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "palm-bent",
+      "file": "nature/palm-bent.png",
+      "category": "nature",
+      "width": 67,
+      "height": 86,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "pine",
+      "file": "nature/pine.png",
+      "category": "nature",
+      "width": 64,
+      "height": 82,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "pink-blossom-tree",
+      "file": "nature/pink-blossom-tree.png",
+      "category": "nature",
+      "width": 92,
+      "height": 76,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "green-tree",
+      "file": "nature/green-tree.png",
+      "category": "nature",
+      "width": 94,
+      "height": 79,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "green-bush",
+      "file": "nature/green-bush.png",
+      "category": "nature",
+      "width": 80,
+      "height": 55,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "pink-flower-bush",
+      "file": "nature/pink-flower-bush.png",
+      "category": "nature",
+      "width": 79,
+      "height": 61,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "mountain",
+      "file": "nature/mountain.png",
+      "category": "nature",
+      "width": 124,
+      "height": 68,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "mangrove",
+      "file": "nature/mangrove.png",
+      "category": "nature",
+      "width": 100,
+      "height": 67,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "lily-pond",
+      "file": "nature/lily-pond.png",
+      "category": "nature",
+      "width": 113,
+      "height": 53,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "reeds",
+      "file": "nature/reeds.png",
+      "category": "nature",
+      "width": 93,
+      "height": 53,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "flower-bed",
+      "file": "nature/flower-bed.png",
+      "category": "nature",
+      "width": 153,
+      "height": 59,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "lifeguard-hut",
+      "file": "props/lifeguard-hut.png",
+      "category": "props",
+      "width": 112,
+      "height": 83,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "beach-umbrella-chairs",
+      "file": "props/beach-umbrella-chairs.png",
+      "category": "props",
+      "width": 103,
+      "height": 80,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "yacht",
+      "file": "props/yacht.png",
+      "category": "props",
+      "width": 96,
+      "height": 53,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "sailboat",
+      "file": "props/sailboat.png",
+      "category": "props",
+      "width": 68,
+      "height": 65,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "flamingo",
+      "file": "props/flamingo.png",
+      "category": "props",
+      "width": 53,
+      "height": 65,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "alligator",
+      "file": "props/alligator.png",
+      "category": "props",
+      "width": 94,
+      "height": 41,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "manatee",
+      "file": "props/manatee.png",
+      "category": "props",
+      "width": 83,
+      "height": 56,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "airplane",
+      "file": "props/airplane.png",
+      "category": "props",
+      "width": 75,
+      "height": 55,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "beach-umbrella",
+      "file": "props/beach-umbrella.png",
+      "category": "props",
+      "width": 89,
+      "height": 70,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "wooden-sign",
+      "file": "props/wooden-sign.png",
+      "category": "props",
+      "width": 52,
+      "height": 65,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "gazebo",
+      "file": "props/gazebo.png",
+      "category": "props",
+      "width": 82,
+      "height": 78,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "streetlight",
+      "file": "props/streetlight.png",
+      "category": "props",
+      "width": 28,
+      "height": 72,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "road-sign",
+      "file": "props/road-sign.png",
+      "category": "props",
+      "width": 45,
+      "height": 63,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "cloud-large",
+      "file": "atmosphere/cloud-large.png",
+      "category": "atmosphere",
+      "width": 125,
+      "height": 78,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "cloud-medium",
+      "file": "atmosphere/cloud-medium.png",
+      "category": "atmosphere",
+      "width": 124,
+      "height": 62,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "cloud-small",
+      "file": "atmosphere/cloud-small.png",
+      "category": "atmosphere",
+      "width": 143,
+      "height": 57,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "cloud-long",
+      "file": "atmosphere/cloud-long.png",
+      "category": "atmosphere",
+      "width": 157,
+      "height": 63,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "sparkles",
+      "file": "atmosphere/sparkles.png",
+      "category": "atmosphere",
+      "width": 63,
+      "height": 55,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "heart",
+      "file": "ui/heart.png",
+      "category": "ui",
+      "width": 42,
+      "height": 41,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "heart-pin",
+      "file": "ui/heart-pin.png",
+      "category": "ui",
+      "width": 45,
+      "height": 51,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "florida-sign",
+      "file": "ui/florida-sign.png",
+      "category": "ui",
+      "width": 151,
+      "height": 60,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "coast-corner",
+      "file": "coast-samples/coast-corner.png",
+      "category": "coast-samples",
+      "width": 76,
+      "height": 104,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "coast-beach",
+      "file": "coast-samples/coast-beach.png",
+      "category": "coast-samples",
+      "width": 80,
+      "height": 105,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "ocean-sample",
+      "file": "coast-samples/ocean-sample.png",
+      "category": "coast-samples",
+      "width": 82,
+      "height": 105,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    },
+    {
+      "id": "coast-curve",
+      "file": "coast-samples/coast-curve.png",
+      "category": "coast-samples",
+      "width": 83,
+      "height": 108,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "seamless": false
+    }
+  ],
+  "cityLocations": [
+    {
+      "id": "jacksonville",
+      "lat": 30.3322,
+      "lng": -81.6557,
+      "asset": "cities/jacksonville.png"
+    },
+    {
+      "id": "st-petersburg",
+      "lat": 27.7676,
+      "lng": -82.6403,
+      "asset": "cities/st-petersburg.png"
+    },
+    {
+      "id": "tampa",
+      "lat": 27.9506,
+      "lng": -82.4572,
+      "asset": "cities/tampa.png"
+    },
+    {
+      "id": "orlando",
+      "lat": 28.5383,
+      "lng": -81.3792,
+      "asset": "cities/orlando.png"
+    },
+    {
+      "id": "cape-canaveral",
+      "lat": 28.3922,
+      "lng": -80.6077,
+      "asset": "cities/cape-canaveral.png"
+    },
+    {
+      "id": "west-palm-beach",
+      "lat": 26.7153,
+      "lng": -80.0534,
+      "asset": "cities/west-palm-beach.png"
+    },
+    {
+      "id": "sarasota",
+      "lat": 27.3364,
+      "lng": -82.5307,
+      "asset": "cities/sarasota.png"
+    },
+    {
+      "id": "fort-myers",
+      "lat": 26.6406,
+      "lng": -81.8723,
+      "asset": "cities/fort-myers.png"
+    },
+    {
+      "id": "miami",
+      "lat": 25.7617,
+      "lng": -80.1918,
+      "asset": "cities/miami.png"
+    },
+    {
+      "id": "key-west",
+      "lat": 24.5551,
+      "lng": -81.78,
+      "asset": "cities/key-west.png"
+    }
+  ]
+}

@@ -1823,6 +1823,7 @@ function drawMapOverlays() {
   ctx.save(); ctx.imageSmoothingEnabled = false;
   ctx.drawImage(fogCv, 0, 0, fogCv.width, fogCv.height, 0, 0, W, H);
   ctx.restore();
+  floridaRoads(ctx);
   floridaStateLabel();
   repairFlightPath();
 
@@ -1830,7 +1831,7 @@ function drawMapOverlays() {
   for (i = 0; i < LANDMARKS.length; i++) {
     var lm = LANDMARKS[i],special=specialForCity(lm[0]);
     if(lm[0]==='nyc'&&nycWorldLandmark(lm))continue;
-    if(lm[0]==='miami'&&miamiWorldLandmark(lm))continue;
+    if(floridaWorldLandmark(lm))continue;
     if(z<6.1&&!LAKE_CITY_ART[lm[0]])continue;
     if(LAKE_CITY_ART[lm[0]]){var cityPoint=proj(lm[2],lm[3]);if(cityPoint.x>-200&&cityPoint.x<W+200&&cityPoint.y>-180&&cityPoint.y<H+180&&drawLakeCity(lm,cityPoint))continue;}
     /* A planned stop is drawn before we get there. The moment the ground around it

@@ -1,15 +1,17 @@
 /* Florida lives on the ordinary Mercator map. The city art and terrain are
    independent, geographic decorations; the Miami card enters its close-up. */
+var FLORIDA_CITIES=[['jacksonville','Jacksonville',30.3322,-81.6557,58,1],['orlando','Orlando',28.5383,-81.3792,73,1],['tampa','Tampa',27.9506,-82.4572,60,1],['st-petersburg','St. Petersburg',27.7676,-82.6403,50,0],['cape-canaveral','Cape Canaveral',28.3922,-80.6077,59,0],['west-palm-beach','West Palm Beach',26.7153,-80.0534,47,0],['sarasota','Sarasota',27.3364,-82.5307,43,0],['fort-myers','Fort Myers',26.6406,-81.8723,42,0],['miami','Miami',25.7617,-80.1918,102,1],['key-west','Key West',24.5551,-81.78,58,1]];
+var FLORIDA_CITY_BY_ID={};FLORIDA_CITIES.forEach(function(c){FLORIDA_CITY_BY_ID[c[0]]=c;if(!LANDMARKS.some(function(l){return l[0]===c[0];}))LANDMARKS.push([c[0],c[1],c[2],c[3],'skyline','A place on our Florida map, waiting for our story here.',1]);});
 var MIAMI_WORLD={visible:false,ready:false,box:null,anchor:null,scale:1};
+function floridaCityBox(c){var p=proj(c[2],c[3]),a=artLoad('fl-city-'+c[0]),k=Math.max(.58,Math.min(1.45,Math.pow(2,(S.zoom-7.7)*.32))),h=Math.round(c[4]*k/2)*2,w=a.ok?h*a.img.width/a.img.height:h*1.8;return{x:p.x-w*.5,y:p.y-h*.92,w:w,h:h,p:p};}
 function miamiPrepare(){
-  var p=proj(25.7617,-80.1918),s=Math.max(.28,Math.min(2.2,Math.pow(2,(S.zoom-7.8)*.52)));
-  var h=108*s,w=174*s,box={x:p.x-w*.82,y:p.y-h*.96,w:w,h:h};
+  var box=floridaCityBox(FLORIDA_CITY_BY_ID.miami),p=box.p,s=box.h/102;
   var visible=S.mode==='map'&&box.x<W+80&&box.y<H+80&&box.x+box.w>-80&&box.y+box.h>-80;
-  MIAMI_WORLD={visible:visible,ready:visible&&artLoad('miami-art-deco').ok,box:box,anchor:p,scale:s};
+  MIAMI_WORLD={visible:visible,ready:visible&&artLoad('fl-city-miami').ok,box:box,anchor:p,scale:s};
 }
 function miamiAvoid(x,y,pad){var b=MIAMI_WORLD.box;return MIAMI_WORLD.visible&&b&&x>b.x-pad&&x<b.x+b.w+pad&&y>b.y-pad&&y<b.y+b.h+pad;}
 function floridaPalm(g,x,y,h){
-  if(drawArt(g,'florida-palm',x,y,h,1))return;
+  if(drawArt(g,'fl-nature-palm-tall',x,y,h,1))return;
   var u=Math.max(1,h/18);g.save();g.lineCap='round';
   g.strokeStyle='#704b35';g.lineWidth=Math.max(2,u*1.5);g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+u*2,y-h*.48,x,y-h*.78);g.stroke();
   g.strokeStyle='#a87549';g.lineWidth=Math.max(1,u*.55);g.beginPath();g.moveTo(x+u,y-1);g.quadraticCurveTo(x+u*2,y-h*.48,x+u*.4,y-h*.78);g.stroke();
@@ -19,11 +21,27 @@ function floridaPalm(g,x,y,h){
   g.restore();
 }
 function floridaStateLabel(){
-  if(S.zoom<5.6||S.zoom>8.2)return;
-  var p=proj(27.9,-82.0);
-  if(p.x<45||p.y<85||p.x>W-45||p.y>H-80)return;
-  tryLabel(p.x,p.y,'FLORIDA',{size:17,fg:'#5E2238',bg:'rgba(255,242,223,.9)',border:'#8E3A57'});
+  if(S.zoom<5.6||S.zoom>8.6)return;
+  var p=proj(27.25,-81.45),size=S.zoom<6.6?16:20;
+  if(p.x<25||p.y<70||p.x>W-25||p.y>H-70)return;
+  ctx.save();ctx.font='700 '+size+'px "Pixelify Sans",monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.letterSpacing='2px';
+  ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='#5E2238';ctx.strokeText('FLORIDA',p.x,p.y);
+  ctx.fillStyle='#FFF2DF';ctx.fillText('FLORIDA',p.x,p.y);ctx.restore();
 }
+var FLORIDA_ROADS=[
+ [[30.33,-81.66],[29.8,-81.3],[29.0,-80.95],[28.42,-80.82],[27.95,-80.6],[27.2,-80.27],[26.72,-80.13],[26.18,-80.2],[25.76,-80.29]],
+ [[27.95,-82.46],[28.08,-82.08],[28.26,-81.75],[28.54,-81.38]],
+ [[30.3,-82.02],[29.55,-82.3],[28.7,-82.4],[27.95,-82.46],[27.34,-82.53],[26.64,-81.87],[26.15,-81.6],[25.91,-80.88],[25.76,-80.3]],
+ [[25.76,-80.3],[25.3,-80.44],[25.05,-80.56],[24.75,-80.97],[24.56,-81.78]]
+];
+function floridaRoads(g){if(S.zoom<6.2)return;var fade=Math.min(1,(S.zoom-6.2)*.9),width=Math.max(2,Math.min(5,(S.zoom-5)*.75));g.save();g.lineCap='round';g.lineJoin='round';g.globalAlpha=fade*.8;
+ FLORIDA_ROADS.forEach(function(route){var pts=route.map(function(a){return proj(a[0],a[1]);});for(var pass=0;pass<2;pass++){g.beginPath();for(var i=1;i<pts.length;i++){var a=pts[i-1],b=pts[i],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/4)),last=null;for(var j=0;j<=n;j++){var x=a.x+(b.x-a.x)*j/n,y=a.y+(b.y-a.y)*j/n,dry=terrainAt(x,y)==='land';if(dry&&last){g.moveTo(last.x,last.y);g.lineTo(x,y);}last=dry?{x:x,y:y}:null;}}g.strokeStyle=pass?'#f5dfb4':'#9f796a';g.lineWidth=pass?Math.max(1,width*.38):width+2;g.stroke();}});g.restore();}
+var FLORIDA_DECOR=[
+ [30.02,-82.32,'fl-nature-pink-blossom-tree',28],[29.12,-82.25,'fl-nature-pink-blossom-tree',28],[28.81,-81.97,'fl-nature-green-bush',22],[28.2,-81.71,'fl-nature-lily-pond',34],
+ [27.18,-81.29,'fl-nature-reeds',25],[26.45,-80.95,'fl-nature-mangrove',34],[25.96,-80.87,'fl-nature-mangrove',38],[25.72,-80.68,'fl-nature-mangrove',35],
+ [25.92,-80.53,'fl-prop-flamingo',22],[25.78,-80.78,'fl-prop-alligator',24],[25.89,-80.16,'fl-prop-lifeguard-hut',28],[25.69,-80.14,'fl-prop-beach-umbrella-chairs',25],
+ [25.62,-80.12,'fl-prop-yacht',25],[24.68,-81.52,'fl-prop-sailboat',26]
+];
 function floridaScenery(g){
   var z=S.zoom;if(z<5.5)return;
   var nw=unproj(-50,-50),se=unproj(W+50,H+50),step=z<7.2?.22:z<9?.09:.035;
@@ -36,10 +54,11 @@ function floridaScenery(g){
     if(p.x<-35||p.x>W+35||p.y<-35||p.y>H+35||terrainAt(p.x,p.y)!=='land')continue;
     var coast=terrainAt(p.x+Math.max(5,step*18),p.y)==='water'||terrainAt(p.x-Math.max(5,step*18),p.y)==='water';
     if(coast){g.fillStyle='rgba(239,210,151,.66)';g.fillRect(p.x-4,p.y-2,9,5);if(r<.55){g.fillStyle='rgba(255,240,194,.75)';g.fillRect(p.x-2,p.y-3,5,2);}}
-    if(z>6.6&&r<.37&&!miamiAvoid(p.x,p.y,18)&&!scenicAvoid(p.x,p.y,16))palms.push({x:p.x,y:p.y,h:Math.min(29,11+z*1.5)});
+    if(z>6.6&&r<.31&&!miamiAvoid(p.x,p.y,22)&&!scenicAvoid(p.x,p.y,18))palms.push({x:p.x,y:p.y,h:Math.min(34,13+z*2),kind:r<.1?'fl-nature-palm-bent':r<.17?'fl-nature-palm-small':'fl-nature-palm-tall'});
     if(lat<26.2&&lng< -80.35&&r>.68){g.fillStyle='rgba(91,151,89,.32)';g.fillRect(p.x-5,p.y-2,11,5);}
   }
-  palms.sort(function(a,b){return a.y-b.y;}).forEach(function(p){floridaPalm(g,p.x,p.y,p.h);});
+  palms.sort(function(a,b){return a.y-b.y;}).forEach(function(p){drawArt(g,p.kind,p.x,p.y,p.h,1);});
+  FLORIDA_DECOR.forEach(function(d){var p=proj(d[0],d[1]);if(p.x<-40||p.x>W+40||p.y<-40||p.y>H+40)return;var water=terrainAt(p.x,p.y)==='water',boat=d[2]==='fl-prop-yacht'||d[2]==='fl-prop-sailboat';if(boat!==water)return;drawArt(g,d[2],p.x,p.y,Math.round(d[3]*Math.max(.6,Math.min(1.4,Math.pow(2,(z-7.8)*.28)))),1);});
   if(!MIAMI_WORLD.visible)return;
   var a=MIAMI_WORLD.anchor,s=MIAMI_WORLD.scale;
   /* Miami's beach and promenade stay on the real shore beneath the city. */
@@ -48,13 +67,19 @@ function floridaScenery(g){
     if(shore){g.fillStyle='rgba(244,220,165,.75)';g.fillRect(x,y,6*s,5*s);}
     else if(terHash(Math.round(xx),Math.round(yy),903)<.18){g.fillStyle='rgba(123,181,100,.3)';g.fillRect(x,y,5*s,4*s);}}
   [[-87,-22],[-76,13],[82,-16],[91,17],[-49,34],[62,35]].forEach(function(q,i){var x=a.x+q[0]*s,y=a.y+q[1]*s;if(terrainAt(x,y)==='land')floridaPalm(g,x,y,(26+i%3*4)*s);});
-  if(MIAMI_WORLD.ready){var im=artLoad('miami-art-deco').img,b=MIAMI_WORLD.box;
-    g.save();g.imageSmoothingEnabled=false;g.drawImage(im,b.x,b.y,b.w,b.h);g.restore();}
 }
-function miamiWorldLandmark(lm){
-  if(!MIAMI_WORLD.visible||!MIAMI_WORLD.ready)return false;
-  var b=MIAMI_WORLD.box,p=MIAMI_WORLD.anchor;
-  addHit({x:b.x-7,y:b.y-7,w:b.w+14,h:b.h+14},{kind:'landmark',id:lm[0]});
-  if(S.zoom>6.3)tryLabel(p.x,Math.max(27,b.y-5),'MIAMI · NEXT TRIP',{size:14,fg:'#5E2238',bg:'#FFF2DF',border:'#8E3A57'});
+function floridaWorldLandmark(lm){
+  var c=FLORIDA_CITY_BY_ID[lm[0]];if(!c)return false;
+  if(S.zoom<6.1||(!c[5]&&S.zoom<7.8))return true;
+  var b=floridaCityBox(c);if(b.x>W+30||b.y>H+30||b.x+b.w<-30||b.y+b.h<-30)return true;
+  /* A short shaded terrace gives each city a ground contact point. The coast
+     stays geographic; this is a building footprint, not replacement terrain. */
+  ctx.save();ctx.fillStyle='rgba(75,67,55,.55)';ctx.beginPath();ctx.ellipse(b.p.x,b.p.y+4,b.w*.43,Math.max(3,b.h*.075),0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=c[0]==='miami'||c[0]==='key-west'?'#e8c893':'#a2b773';ctx.beginPath();ctx.ellipse(b.p.x,b.p.y,b.w*.43,Math.max(3,b.h*.063),0,0,Math.PI*2);ctx.fill();ctx.restore();
+  var drawn=drawArt(ctx,'fl-city-'+c[0],b.p.x,b.p.y+b.h*.08,b.h,DPR);if(!drawn)return true;
+  labelBoxes.push({x:drawn.x-3,y:drawn.y-3,w:drawn.w+6,h:drawn.h+6});
+  addHit({x:drawn.x-6,y:drawn.y-6,w:drawn.w+12,h:drawn.h+12},{kind:'landmark',id:c[0]});
+  if(c[0]==='miami')drawArt(ctx,'fl-heart-pin',drawn.x+drawn.w*.65,drawn.y+9,Math.max(22,drawn.h*.29),DPR);
+  if(S.zoom>6.65)labelBox(b.p.x,Math.max(27,drawn.y-7),c[0]==='miami'?'MIAMI · NEXT TRIP':c[1].toUpperCase(),{size:c[0]==='miami'?14:12,fg:'#5E2238',bg:'#FFF2DF',border:'#8E3A57'});
   return true;
 }
