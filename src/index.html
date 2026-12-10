@@ -1823,12 +1823,14 @@ function drawMapOverlays() {
   ctx.save(); ctx.imageSmoothingEnabled = false;
   ctx.drawImage(fogCv, 0, 0, fogCv.width, fogCv.height, 0, 0, W, H);
   ctx.restore();
+  floridaStateLabel();
   repairFlightPath();
 
   /* landmarks */
   for (i = 0; i < LANDMARKS.length; i++) {
     var lm = LANDMARKS[i],special=specialForCity(lm[0]);
     if(lm[0]==='nyc'&&nycWorldLandmark(lm))continue;
+    if(lm[0]==='miami'&&miamiWorldLandmark(lm))continue;
     if(z<6.1&&!LAKE_CITY_ART[lm[0]])continue;
     if(LAKE_CITY_ART[lm[0]]){var cityPoint=proj(lm[2],lm[3]);if(cityPoint.x>-200&&cityPoint.x<W+200&&cityPoint.y>-180&&cityPoint.y<H+180&&drawLakeCity(lm,cityPoint))continue;}
     /* A planned stop is drawn before we get there. The moment the ground around it
@@ -2042,7 +2044,7 @@ function draw() {
   if ('textRendering' in ctx) ctx.textRendering = 'optimizeSpeed';     /* no joined "fi" in map labels */
   ctx.clearRect(0, 0, W, H);
   if(drawSpecialRegion()){specialDrawFade();return;}
-  repairPrepare();nycPrepare();FLIGHT_FRAME.plane=null;FLIGHT_FRAME.flight=null;
+  repairPrepare();nycPrepare();miamiPrepare();FLIGHT_FRAME.plane=null;FLIGHT_FRAME.flight=null;
 
   if (S.mode === 'globe') {
     drawGlobe();
@@ -3150,7 +3152,7 @@ function openPlaces() {
         '<span class="ico">' + r.ic + '</span><span><span class="t">' + esc(r.t) + '</span><br>' +
         '<span class="s">' + esc(r.s) + '</span></span></button>';
     }).join('') + '</div>' +
-    '<h3 style="font-family:var(--fdisp)">Illustrated places</h3><div class="sheet-actions"><button class="pxbtn" data-act="region-card" data-region="nyc-area">New York City</button><button class="pxbtn" data-act="region-card" data-region="dc-area">Washington, DC</button><button class="pxbtn" data-act="region-card" data-region="florida-area">Florida · Miami next</button></div>' +
+    '<h3 style="font-family:var(--fdisp)">Illustrated places</h3><div class="sheet-actions"><button class="pxbtn" data-act="region-card" data-region="nyc-area">New York City</button><button class="pxbtn" data-act="region-card" data-region="dc-area">Washington, DC</button></div>' +
     '<div class="sheet-actions"><button class="pxbtn" type="button" data-act="close">Close</button></div>'
   );
 }
@@ -3387,6 +3389,7 @@ function hydrateLocal() {
 //#include world/map-repair.js
 //#include world/lake-cities.js
 //#include world/nyc-waterfront.js
+//#include world/florida-world.js
 //#include world/dc-gardens.js
 //#include world/story-roads.js
 //#include world/osm-roads.js

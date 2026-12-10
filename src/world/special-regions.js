@@ -106,9 +106,9 @@ function specialPoint(config,id){return (config.stops||config.points).filter(fun
 function specialLanding(id){
   var config=SPECIAL_REGIONS[id];if(!config)return;
   if(id==='florida-area'){
-    openSheet(head('Florida','Our next trip · Miami')+
-      '<p class="note">Follow the coast through Jacksonville, Orlando and Tampa. Miami is waiting at the end, with palm-lined streets, sand and bright blue water.</p>'+
-      '<div class="sheet-actions"><button class="pxbtn primary" data-act="region-open" data-region="florida-area">Explore Florida</button><button class="pxbtn" data-act="close">Close</button></div>');
+    openSheet(head('Miami','Our next trip · Florida')+
+      '<p class="note">An Art Deco waterfront on the real map. Step into the illustrated Miami scene together.</p>'+
+      '<div class="sheet-actions"><button class="pxbtn primary" data-act="region-open" data-region="florida-area">Enter Miami</button><button class="pxbtn" data-act="close">Close</button></div>');
     return;
   }
   var memories=nearbyList(config.anchor.lat,config.anchor.lng,10);
