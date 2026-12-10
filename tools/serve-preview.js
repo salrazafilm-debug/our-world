@@ -9,7 +9,8 @@ const fixtures=[
   {id:'preview-dc',title:'Preview · Washington Monument',lat:38.8895,lng:-77.0353,by:'bruce',date:'2026-11-09',note:'Sample memory for checking the DC anchor.',at:3}
 ];
 const reviewViews={miami:[25.7617,-80.1918,8.7],miamiDetail:[25.745,-80.225,10.25],florida:[27.55,-81.76,6.62],east:[33.15,-79,4.78],
-  maryland:[38.86,-76.87,7.8],orlando:[28.5,-81.39,9.45],keys:[24.84,-81.02,9.02]};
+  maryland:[38.86,-76.87,7.8],orlando:[28.5,-81.39,9.45],keys:[24.84,-81.02,9.02],
+  tampa:[27.91,-82.50,11.35],coast:[26.12,-80.21,11.4],miamiDeep:[25.77,-80.325,12.6],keyWest:[24.555,-81.775,12.1]};
 function page(fitting,view,artReview){
   const shell=fs.readFileSync(path.join(root,'tools/site-shell.html'),'utf8');
   let fragment=require('./include').expand(fs.readFileSync(path.join(root,'src/index.html'),'utf8'));

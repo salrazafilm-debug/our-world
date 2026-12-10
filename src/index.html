@@ -899,11 +899,10 @@ var LANDMARKS = [
    1.4, 0, 1]
 ];
 
-/* The flight out west — home, then Chicago, then up the shore to Milwaukee. */
+/* The next trip from home to Miami. Saved destinations keep their own coordinates. */
 var FLIGHT = [
   [HOMES.bruce.lat, HOMES.bruce.lng],
-  [41.8781, -87.6298],
-  [43.0389, -87.9065]
+  [25.7617, -80.1918]
 ];
 
 /* Starter pins: local suggestions only. They are never written to the shared
@@ -1788,13 +1787,14 @@ function drawMapOverlays() {
     }
   }
 
-  /* the flight out — a dashed hop from home to Chicago and up the shore to Milwaukee,
-     with a small plane drifting along it. Nothing here is cleared ground; it is just the plan. */
+  /* The dotted Miami itinerary is independent of the exploration state. */
   (function drawFlight() {
     var fp = [], fi;
     for (fi = 0; fi < FLIGHT.length; fi++) fp.push(proj(FLIGHT[fi][0], FLIGHT[fi][1]));
     fp[0]=homeDisplayPos('bruce',z);
-    /* one control point per leg, bowed north so the hop arcs instead of ruling a line */
+    var miami=floridaPlacement(FLORIDA_CITY_BY_ID.miami);
+    if(miami)fp[fp.length-1]=proj(miami.lat,miami.lng);
+    /* A small bow lets the plane follow the coast. */
     var ctrl = [], segLen = [], total = 0;
     for (fi = 0; fi < fp.length - 1; fi++) {
       var a = fp[fi], b = fp[fi + 1];
@@ -2057,7 +2057,6 @@ function draw() {
   if (baseDirty) { drawBase(); runHooks('afterBase'); drawScenic(); }
   ctx.drawImage(baseCv, 0, 0, baseCv.width, baseCv.height, 0, 0, W, H);
   ctx.drawImage(scenicCv, 0, 0, scenicCv.width, scenicCv.height, 0, 0, W, H);
-  floridaArchitecture(ctx);
   ctx.imageSmoothingEnabled = true;
   runHooks('afterFog');
   drawMapOverlays();

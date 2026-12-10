@@ -34,7 +34,7 @@ function repairReserveLabels(){
  S.memories.forEach(function(m){var p=proj(m.lat,m.lng);labelBoxes.push({x:p.x-26,y:p.y-65,w:52,h:74});});
 }
 function repairFlightPath(){
- var f=FLIGHT_FRAME.flight;if(!f)return;
+ var f=FLIGHT_FRAME.flight;if(!f||S.zoom>9.4)return;
  ctx.save();ctx.setLineDash([7,9]);ctx.strokeStyle='rgba(255,247,228,.65)';ctx.lineWidth=2;
  for(var i=0;i<f.points.length-1;i++){ctx.beginPath();ctx.moveTo(f.points[i].x,f.points[i].y);ctx.quadraticCurveTo(f.ctrl[i].x,f.ctrl[i].y,f.points[i+1].x,f.points[i+1].y);ctx.stroke();}ctx.restore();
 }
