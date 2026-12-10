@@ -174,7 +174,10 @@ function cloudImportantAreas(){
   var p=l[0]==='dc'?repairPoint('dc'):proj(l[2],l[3]),h=LAKE_CITY_ART[l[0]]?90:homeArtH(S.zoom);
   areas.push({x:p.x-h*.75,y:p.y-h,w:h*1.5,h:h});
  });
- areas=areas.concat(nycFootprints(),MD_TOWNBOXES);
+ areas=areas.concat(nycFootprints(),MD_TOWNBOXES,FLORIDA_LAYOUT.map(function(b){
+  var margin=b.c[0]==='miami'?34:10;
+  return{x:b.x-margin,y:b.y-margin,w:b.w+2*margin,h:b.h+2*margin};
+ }));
  S.memories.concat(S.plans||[]).forEach(function(m){var p=proj(m.lat,m.lng);areas.push({x:p.x-24,y:p.y-60,w:48,h:76});});
  if(S.me){var p=proj(S.me.lat,S.me.lng);areas.push({x:p.x-25,y:p.y-35,w:50,h:60});}
  return areas;
@@ -218,6 +221,7 @@ function drawSkyClouds(z,target){
        zooming changes density gently instead of popping clouds on/off. */
     var threshold=.25+terHash(gx,gy,seed+10)*.5;
     cloud.alpha*=cloudEase(threshold-.15,threshold+.15,cloud.room*(isRevealed(lat,lng,.95)?.8:1));
+    cloud.alpha*=1-floridaWeight(lat,lng)*cloudEase(5,7.5,z)*.62;
     list.push(cloud);
    }
   });

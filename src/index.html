@@ -1470,6 +1470,7 @@ function drawBase() {
     g.fillStyle = wg; g.beginPath(); g.arc(rcx, rcy, rr2, 0, 7); g.fill();
   }
   marylandBay(g, s);
+  floridaBase(g, s);
   baseDirty = false;
 }
 
@@ -1823,7 +1824,6 @@ function drawMapOverlays() {
   ctx.save(); ctx.imageSmoothingEnabled = false;
   ctx.drawImage(fogCv, 0, 0, fogCv.width, fogCv.height, 0, 0, W, H);
   ctx.restore();
-  floridaRoads(ctx);
   floridaStateLabel();
   repairFlightPath();
 
@@ -2045,7 +2045,7 @@ function draw() {
   if ('textRendering' in ctx) ctx.textRendering = 'optimizeSpeed';     /* no joined "fi" in map labels */
   ctx.clearRect(0, 0, W, H);
   if(drawSpecialRegion()){specialDrawFade();return;}
-  repairPrepare();nycPrepare();miamiPrepare();FLIGHT_FRAME.plane=null;FLIGHT_FRAME.flight=null;
+  repairPrepare();nycPrepare();floridaPrepare();FLIGHT_FRAME.plane=null;FLIGHT_FRAME.flight=null;
 
   if (S.mode === 'globe') {
     drawGlobe();
@@ -2057,6 +2057,7 @@ function draw() {
   if (baseDirty) { drawBase(); runHooks('afterBase'); drawScenic(); }
   ctx.drawImage(baseCv, 0, 0, baseCv.width, baseCv.height, 0, 0, W, H);
   ctx.drawImage(scenicCv, 0, 0, scenicCv.width, scenicCv.height, 0, 0, W, H);
+  floridaArchitecture(ctx);
   ctx.imageSmoothingEnabled = true;
   runHooks('afterFog');
   drawMapOverlays();

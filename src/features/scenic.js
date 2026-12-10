@@ -5,7 +5,7 @@ var SCENIC_AVOID=[];
 function scenicRand(a, b, seed) { return terHash(a, b, seed); }
 function scenicLand(x, y) { return terrainAt(x, y) === 'land'; }
 function scenicAvoid(x, y, radius) {
-  if(nycAvoid(x,y,8)||miamiAvoid(x,y,8))return true;
+  if(nycAvoid(x,y,8)||floridaAvoid(x,y,8))return true;
   if(osmRoadNearXY(x,y,Math.max(4,Math.min(14,radius*.4))))return true;       /* real streets stay clear of trees */
   if(repairClear(x,y,radius))return true;
   var places = SCENIC_AVOID;
@@ -155,6 +155,7 @@ function drawScenic() {
   scenicGround(g);
   scenicCoast(g);
   marylandGrounds(g);
+  floridaScenery(g);
   var tl = unproj(-60, -60), br = unproj(W + 60, H + 60);
   var local = Math.max(0, Math.min(1, (z - 8.9) / 1.15));
   /* Two persistent grids fade across the regional/local transition. */
@@ -178,7 +179,6 @@ function drawScenic() {
     scenicWaterfall(g,{lat:38.9976,lng:-77.2530});
   }
   drawNYCScenery(g);
-  floridaScenery(g);
   drawDCGardens(g);
   marylandDetails(g);
 }
@@ -204,7 +204,7 @@ function scenicVegetation(g,tl,br,cell,alpha,spacing,fine) {
     var lat = (gy + .25 + scenicRand(gx,gy,71)*.5)*cell;
     var lng = (gx + .25 + scenicRand(gx,gy,72)*.5)*cell;
     var p = proj(lat,lng), r = scenicRand(gx,gy,73);
-    var regionalWeight=1-marylandWeight(lat,lng);if(regionalWeight<.005)continue;
+    var regionalWeight=1-Math.max(marylandWeight(lat,lng),floridaWeight(lat,lng)*.83);if(regionalWeight<.005)continue;
     weight*=regionalWeight;g.globalAlpha=alpha*weight;
     if (p.x < -45 || p.x > W+45 || p.y < -45 || p.y > H+45) continue;
     var land = scenicLand(p.x,p.y), meadow = grove(lat,lng);
