@@ -1036,7 +1036,10 @@ function floridaWorldLandmark(lm){
  if(c[0]==='miami'){
   var height=Math.min(26,Math.max(16,box.h*.27));
   drawArt(ctx,'fl-heart-pin',box.p.x+box.w*.38,box.y+height*.52,height,DPR);
-  if(S.zoom>4.55)floridaLabel('Miami',box.p.x,Math.max(21,box.y-7),S.zoom<5.7?15:17);
+  if(S.zoom>4.55){
+   var offset=S.zoom>=5.7&&S.zoom<7.5?5:-7;
+   floridaLabel('Miami',box.p.x,Math.max(21,box.y+offset),S.zoom<5.7?15:17);
+  }
  }else if(S.zoom>=6.15){
   var district=FLORIDA_ART_DISTRICTS[c[0]];
   floridaLabel(c[1],box.p.x,Math.max(21,box.y-7),district?15:13);
