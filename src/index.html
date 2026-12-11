@@ -2884,6 +2884,7 @@ function openItem(item) {
     var lm = null;
     for (var q = 0; q < LANDMARKS.length; q++) if (LANDMARKS[q][0] === item.id) lm = LANDMARKS[q];
     if (!lm) return;
+    var districtView=FLORIDA_DISTRICT_VIEWS[lm[0]];
     var mems = nearbyList(lm[2], lm[3], 6);
     if (lm[8] && !isRevealed(lm[2], lm[3], 1.06)) {
       openSheet(
@@ -2899,11 +2900,12 @@ function openItem(item) {
       return;
     }
     openSheet(
-      head(lm[1], nearestTown(lm[2], lm[3]).name) +
+      head(lm[1], FLORIDA_CITY_BY_ID[lm[0]] ? 'Florida' : nearestTown(lm[2], lm[3]).name) +
       '<p class="note">' + esc(lm[5]) + '</p>' +
       '<h3 style="font-family:var(--fdisp);font-size:15px;color:var(--deep);margin:18px 0 6px">Our memories here</h3>' +
       listHtml(mems, 'Looks like loving memories here have not been added yet!') +
       '<div class="sheet-actions">' +
+        (districtView?'<button class="pxbtn" type="button" data-act="goto" data-lat="'+districtView[0]+'" data-lng="'+districtView[1]+'" data-z="'+districtView[2]+'">Zoom to district</button>':'') +
         '<button class="pxbtn primary" type="button" data-act="mem-at" data-lat="' + lm[2] + '" data-lng="' + lm[3] + '">Add a memory here</button>' +
         '<button class="pxbtn" type="button" data-act="close">Close</button>' +
       '</div>'

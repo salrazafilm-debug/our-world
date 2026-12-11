@@ -20,3 +20,9 @@ Artwork draws in depth order beneath atmosphere. Major footprints make room in t
 
 Avoid the previous build's repeated palm grid, baked ground platforms, equal-sized props, boxed labels, and coast-spanning skyline bases. Source images are trimmed at the base in the renderer, the wetland reeds are redrawn to avoid a rectangular fringe, and Miami's buildings are independently drawn and grounded.
 
+
+## Florida district pass
+
+At the statewide phone scale, Orlando reads as a castle and Ferris wheel, Tampa as a skyline with market awnings, and the Keys as a lighthouse connected to the Florida peninsula. At district scale, use land-checked garden paths, plazas, and planted waterfronts to give the landmarks a place to stand. Let the Keys grow more slowly where island width constrains the building footprints. Keep Miami's larger metropolitan composition as the trip focus.
+
+The image generator used the attached Florida illustration as the lighting and pixel-art reference. The brief called for three isolated transparent rows with no terrain, text, or UI. Orlando has a cream and peach castle with blue roofs, a rose-gold Ferris wheel, and flower gardens. Tampa has pastel towers behind a low market pavilion with colorful awnings. Key West has a coral-striped lighthouse and a row of colorful conch cottages. Each row was cropped and cleaned for use as a separate sprite.

@@ -10,7 +10,7 @@ var SOFT_FOLIAGE={};
 ['lifeguard-hut','beach-umbrella-chairs','yacht','sailboat','flamingo','alligator','manatee'].forEach(function(n){SOFT_FOLIAGE['fl-prop-'+n]='art/world/florida/props/'+n+'.png';});
 SOFT_FOLIAGE['fl-florida-sign']='art/world/florida/ui/florida-sign.png';
 SOFT_FOLIAGE['fl-heart-pin']='art/world/florida/ui/heart-pin.png';
-['miami-sunlit-towers','miami-art-deco-row','south-beach-hotel'].forEach(function(name){
+['miami-sunlit-towers','miami-art-deco-row','south-beach-hotel','orlando-gardens','tampa-harbor','key-west-harbor'].forEach(function(name){
  SOFT_FOLIAGE['fl-'+name]='art/world/florida/cities/'+name+'.png';
 });
 ['streetlight','gazebo','beach-umbrella'].forEach(function(name){
