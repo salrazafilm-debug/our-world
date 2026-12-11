@@ -221,7 +221,9 @@ function drawSkyClouds(z,target){
        zooming changes density gently instead of popping clouds on/off. */
     var threshold=.25+terHash(gx,gy,seed+10)*.5;
     cloud.alpha*=cloudEase(threshold-.15,threshold+.15,cloud.room*(isRevealed(lat,lng,.95)?.8:1));
-    cloud.alpha*=1-floridaWeight(lat,lng)*cloudEase(5,7.5,z)*.62;
+    var tropical=cloudEase(23.95,24.65,lat)*(1-cloudEase(30.25,31.1,lat))*
+      cloudEase(-86.5,-84.9,lng)*(1-cloudEase(-79.9,-79.25,lng));
+    cloud.alpha*=1-tropical*cloudEase(5.2,7.2,z)*.83;
     list.push(cloud);
    }
   });

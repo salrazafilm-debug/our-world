@@ -10,6 +10,12 @@ var SOFT_FOLIAGE={};
 ['lifeguard-hut','beach-umbrella-chairs','yacht','sailboat','flamingo','alligator','manatee'].forEach(function(n){SOFT_FOLIAGE['fl-prop-'+n]='art/world/florida/props/'+n+'.png';});
 SOFT_FOLIAGE['fl-florida-sign']='art/world/florida/ui/florida-sign.png';
 SOFT_FOLIAGE['fl-heart-pin']='art/world/florida/ui/heart-pin.png';
+['miami-sunlit-towers','miami-art-deco-row','south-beach-hotel'].forEach(function(name){
+ SOFT_FOLIAGE['fl-'+name]='art/world/florida/cities/'+name+'.png';
+});
+['streetlight','gazebo','beach-umbrella'].forEach(function(name){
+ SOFT_FOLIAGE['fl-prop-'+name]='art/world/florida/props/'+name+'.png';
+});
 SOFT_FOLIAGE['fl-arched-bridge']='art/world/florida/roads-bridges/arched-bridge.png';
 [['pine',['pack-pine','tree-pine','story-pine']],['pine-tall',['pack-pine-tall']],['oak',['pack-oak','tree-oak','story-oak']],['cherry',['pack-cherry','tree-cherry','story-cherry']],['crimson',['pack-crimson']],['bush',['pack-bush','bush','bush-pink']],['flowers',['pack-flowers','flowers','flowers2','flowers3','flowers4']],['rocks',['pack-rocks','rock']],['grass',['pack-grass']]].forEach(function(group){group[1].forEach(function(name){SOFT_FOLIAGE[name]='art/world/soft/'+group[0]+'.png';});});
 [['ridge',['soft-ridge']],['hills',['soft-hills']],['waterfall',['soft-waterfall']],['bridge',['pack-bridge','story-bridge']],['dock',['pack-dock','story-pier']],['bench',['bench']],['lamp',['lamp']],['boat',['pack-boat','boat']],['cottage',['story-cottage']]].forEach(function(group){group[1].forEach(function(name){SOFT_FOLIAGE[name]='art/world/soft-scenery/'+group[0]+'.png';});});

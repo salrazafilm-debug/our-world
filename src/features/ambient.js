@@ -34,6 +34,10 @@ function ambTint(h) {
 
 HOOKS.afterFog.push(function () {
   var t = ambTint(ambHour());
+  // The Florida daylight palette is authored independently of local wall time.
+  // An explicitly selected night view still uses its normal tint.
+  if(S.mode==='map'&&AMB.tod==='live'&&S.zoom>=5.5)
+    t[3]*=1-.88*floridaWeight(S.center.lat,S.center.lng);
   if (t[3] < 0.01) return;
   ctx.fillStyle = 'rgba(' + (t[0] | 0) + ',' + (t[1] | 0) + ',' + (t[2] | 0) + ',' + t[3].toFixed(3) + ')';
   ctx.fillRect(0, 0, W, H);

@@ -205,7 +205,8 @@ function scenicVegetation(g,tl,br,cell,alpha,spacing,fine) {
     var lat = (gy + .25 + scenicRand(gx,gy,71)*.5)*cell;
     var lng = (gx + .25 + scenicRand(gx,gy,72)*.5)*cell;
     var p = proj(lat,lng), r = scenicRand(gx,gy,73);
-    var regionalWeight=1-Math.max(marylandWeight(lat,lng),floridaWeight(lat,lng)*.83);if(regionalWeight<.005)continue;
+    var tropical=cloudEase(.12,.65,floridaWeight(lat,lng))*cloudEase(5.35,5.75,z);
+    var regionalWeight=1-Math.max(marylandWeight(lat,lng),tropical);if(regionalWeight<.005)continue;
     weight*=regionalWeight;g.globalAlpha=alpha*weight;
     if (p.x < -45 || p.x > W+45 || p.y < -45 || p.y > H+45) continue;
     var land = scenicLand(p.x,p.y), meadow = grove(lat,lng);
