@@ -26,3 +26,7 @@ Avoid the previous build's repeated palm grid, baked ground platforms, equal-siz
 At the statewide phone scale, Orlando reads as a castle and Ferris wheel, Tampa as a skyline with market awnings, and the Keys as a lighthouse connected to the Florida peninsula. At district scale, use land-checked garden paths, plazas, and planted waterfronts to give the landmarks a place to stand. Let the Keys grow more slowly where island width constrains the building footprints. Keep Miami's larger metropolitan composition as the trip focus.
 
 The image generator used the attached Florida illustration as the lighting and pixel-art reference. The brief called for three isolated transparent rows with no terrain, text, or UI. Orlando has a cream and peach castle with blue roofs, a rose-gold Ferris wheel, and flower gardens. Tampa has pastel towers behind a low market pavilion with colorful awnings. Key West has a coral-striped lighthouse and a row of colorful conch cottages. Each row was cropped and cleaned for use as a separate sprite.
+
+## Miami neighborhood pass
+
+Miami's downtown silhouette has room to grow at the statewide zoom. At district zoom the view frames the skyline, the palm garden and arts block on the inland approach, the cottages south of the plaza, and the bayfront. Residential streets follow the coast-facing routes and lead back to the main waterfront. Land checks apply to the building bases and paving. The marina decks stop in water and join only dry shoreline approaches.

@@ -106,9 +106,11 @@ function specialPoint(config,id){return (config.stops||config.points).filter(fun
 function specialLanding(id){
   var config=SPECIAL_REGIONS[id];if(!config)return;
   if(id==='florida-area'){
+    var view=FLORIDA_DISTRICT_VIEWS.miami;
     openSheet(head('Miami','Our next trip · Florida')+
       '<p class="note">An Art Deco waterfront on the real map. Step into the illustrated Miami scene together.</p>'+
-      '<div class="sheet-actions"><button class="pxbtn primary" data-act="region-open" data-region="florida-area">Enter Miami</button><button class="pxbtn" data-act="close">Close</button></div>');
+      '<div class="sheet-actions"><button class="pxbtn primary" data-act="region-open" data-region="florida-area">Enter Miami</button>'+
+      '<button class="pxbtn" data-act="goto" data-lat="'+view[0]+'" data-lng="'+view[1]+'" data-z="'+view[2]+'">Zoom to district</button><button class="pxbtn" data-act="close">Close</button></div>');
     return;
   }
   var memories=nearbyList(config.anchor.lat,config.anchor.lng,10);

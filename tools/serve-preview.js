@@ -8,7 +8,7 @@ const fixtures=[
   {id:'preview-liberty',title:'Preview · Liberty Island',lat:40.6892,lng:-74.0445,by:'elena',date:'2026-11-09',note:'Sample memory for checking the island anchor.',at:2},
   {id:'preview-dc',title:'Preview · Washington Monument',lat:38.8895,lng:-77.0353,by:'bruce',date:'2026-11-09',note:'Sample memory for checking the DC anchor.',at:3}
 ];
-const reviewViews={miami:[25.7617,-80.1918,8.7],miamiDetail:[25.865,-80.39,9.72],florida:[27.55,-81.76,6.62],east:[33.15,-79,4.78],
+const reviewViews={miami:[25.92,-80.77,8.53],miamiDetail:[25.865,-80.39,9.72],florida:[27.55,-81.76,6.62],east:[33.15,-79,4.78],
   maryland:[38.86,-76.87,7.8],orlando:[28.72,-81.31,8.85],keys:[24.84,-81.02,9.02],
   tampa:[27.99,-82.07,9.05],coast:[26.12,-80.21,11.4],miamiDeep:[25.77,-80.325,12.6],
   keyWest:[24.599,-81.762,11.25],wetlands:[26.53,-81.04,9.9],southBeach:[25.81,-80.23,10.55]};
