@@ -22,7 +22,7 @@ function page(fitting,view,artReview){
     fragment=fragment.replace('startBehindGate();','window.OW_FLORIDA_ART_REVIEW=true;startBehindGate();');
   }
   if(Object.hasOwn(reviewViews,view)){
-    fragment=fragment.replace('startBehindGate();','startBehindGate();document.getElementById("intro").addEventListener("click",function(){setTimeout(function(){AMB.tod="day";AMB.weather=false;flyTo('+reviewViews[view].join(',')+');},300);},{once:true});');
+    fragment=fragment.replace('startBehindGate();','startBehindGate();document.getElementById("intro").addEventListener("click",function(){setTimeout(function(){AMB.weather=false;flyTo('+reviewViews[view].join(',')+');},300);},{once:true});');
     fragment+='<style>#toasts{display:none}</style>';
   }
   const setup='<script>document.title="Our World · Local development preview";if(!localStorage.getItem("ow.preview.sample.v1")){localStorage.setItem("ow.who","bruce");localStorage.setItem("ow.cache.memories",'+JSON.stringify(JSON.stringify(fixtures))+');localStorage.setItem("ow.cache.discoveries",'+JSON.stringify(JSON.stringify([{id:'preview-nyc',lat:40.74,lng:-73.99,r:15,name:'Preview NYC',by:'bruce'},{id:'preview-dc-area',lat:38.89,lng:-77.03,r:15,name:'Preview DC',by:'bruce'}]))+');localStorage.setItem("ow.preview.sample.v1","1");}</script>';

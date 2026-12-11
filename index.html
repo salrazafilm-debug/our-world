@@ -1344,10 +1344,9 @@ window.OWCloud = {
 /* ============================== constants ============================== */
 var C = {
   bg:'#FFF8FB', pink:'#D85A92', deep:'#9F3D6D', princess:'#F3A9C7',
-  gold:'#FFD56A', softgold:'#FFF0B2', land:'#9AD66F', landdeep:'#397E55',
+  gold:'#FFD56A', softgold:'#FFF0B2', land:'#9fc275', landdeep:'#397E55',
   water:'#31AFE9', waterlite:'#91DDF8', fog:'#E9D8F2', cloud:'#F9EAF7',
-  ink:'#3D2838', space:'#1F1D39',
-  landmuted:'#87C96D', landmutededge:'#579B60'
+  ink:'#3D2838', space:'#1F1D39'
 };
 var HOMES = {
   bruce: { who:'bruce', name:'Bruce', label:'Chesapeake Beach', lat:38.6935, lng:-76.5333, r:24 },
@@ -1813,7 +1812,7 @@ function drawBase() {
     }
   }
 
-  /* land — county polygons overlap into one silhouette; core states read brighter */
+  /* Detailed county polygons and the coarse world use the same daylight palette. */
   var i, k, j, st, ring, p;
 
   /* the rest of the planet: coarse world land sits under the detailed states so
@@ -1843,7 +1842,7 @@ function drawBase() {
     }
     g.closePath();
     g.strokeStyle = 'rgba(255,255,255,.62)'; g.lineWidth = 2.2; g.lineJoin = 'round'; g.stroke();
-    g.fillStyle = C.landmuted; g.fill();
+    g.fillStyle = C.land; g.fill();
   }
 
   g.restore();
@@ -1865,7 +1864,7 @@ function drawBase() {
 
   for (i = 0; i < GEO.states.length; i++) {
     st = GEO.states[i];
-    g.fillStyle = st.core ? C.land : C.landmuted;
+    g.fillStyle = C.land;
     for (k = 0; k < st.rings.length; k++) {
       ring = st.rings[k];
       g.beginPath();
@@ -1882,7 +1881,7 @@ function drawBase() {
     g.lineWidth = 0.4; g.lineJoin = 'round';
     for (i = 0; i < GEO.states.length; i++) {
       st = GEO.states[i];
-      g.strokeStyle = st.core ? 'rgba(94,141,99,.55)' : 'rgba(140,138,128,.45)';
+      g.strokeStyle = 'rgba(94,141,99,.48)';
       for (k = 0; k < st.rings.length; k++) {
         ring = st.rings[k];
         g.beginPath();
@@ -1923,52 +1922,6 @@ function drawBase() {
       for (j = 0; j < pts.length; j++) { p = P(pts[j][1], pts[j][0]); if (j === 0) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]); }
       g.stroke();
     }
-  }
-  /* Ground we have stood on comes alive — the muted states turn the same green as
-     home inside a cleared region, then everything ours takes a warm gold cast. */
-  var rs2 = allRegions();
-  for (var ri = 0; ri < rs2.length; ri++) {
-    var rp = proj(rs2[ri].lat, rs2[ri].lng), rr2 = kmToPx(rs2[ri].r) / s;
-    if (rr2 < 1) continue;
-    var rcx = rp.x / s, rcy = rp.y / s;
-    if (rcx < -rr2 - 30 || rcy < -rr2 - 30 || rcx > bw + rr2 + 30 || rcy > bh + rr2 + 30) continue;
-
-    g.save();
-    blobPath(g, rcx, rcy, rr2, blobFor(rs2[ri].id));
-    g.clip();
-    for (i = 0; i < GEO.states.length; i++) {
-      st = GEO.states[i];
-      if (st.core) continue;
-      g.fillStyle = C.land;
-      for (k = 0; k < st.rings.length; k++) {
-        ring = st.rings[k];
-        g.beginPath();
-        for (j = 0; j < ring.length; j += 2) {
-          p = P(ring[j], ring[j+1]);
-          if (j === 0) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]);
-        }
-        g.closePath(); g.fill();
-      }
-      if (z > 6.2) {
-        g.strokeStyle = 'rgba(94,141,99,.55)'; g.lineWidth = 0.4;
-        for (k = 0; k < st.rings.length; k++) {
-          ring = st.rings[k];
-          g.beginPath();
-          for (j = 0; j < ring.length; j += 2) {
-            p = P(ring[j], ring[j+1]);
-            if (j === 0) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]);
-          }
-          g.closePath(); g.stroke();
-        }
-      }
-    }
-    g.restore();
-
-    var wg = g.createRadialGradient(rcx, rcy, 0, rcx, rcy, rr2);
-    wg.addColorStop(0, 'rgba(255,232,164,.12)');
-    wg.addColorStop(0.62, 'rgba(255,213,106,.08)');
-    wg.addColorStop(1, 'rgba(231,183,101,0)');
-    g.fillStyle = wg; g.beginPath(); g.arc(rcx, rcy, rr2, 0, 7); g.fill();
   }
   marylandBay(g, s);
   floridaBase(g, s);
@@ -2735,7 +2688,7 @@ function enterGlobe(scale) {
     if(SPECIAL.animation)return;
     specialLeaveForNavigation();
     if (v === 'local') { var h = HOMES[S.who] || HOMES.bruce; flyTo(h.lat, h.lng, 11.2); }
-    else if (v === 'dmv') flyTo(38.93, -76.95, 7.8);     /* the home base, framed like the reference art */
+    else if (v === 'dmv') flyTo.apply(null, CHESAPEAKE_MAP_VIEW);
     else if (v === 'earth') enterGlobe(1.05);
     else enterGlobe(0.62);
   });
@@ -3790,6 +3743,18 @@ function paintIntroSprites() {
     else drawSprite(g, SP.cottage, PAL.gold, 36, 70, 5, '#FFFFFF');
   });
 }
+function linkedMapView() {
+  var place = location.hash.slice(1);
+  if (place === 'florida') return [27.55, -81.76, 6.62];
+  if (place === 'chesapeake') return CHESAPEAKE_MAP_VIEW;
+  if (place === 'dc') return DC_MAP_VIEW;
+  var district = FLORIDA_DISTRICT_VIEWS[place === 'keys' ? 'key-west' : place];
+  return Array.isArray(district) ? district : null;
+}
+window.addEventListener('hashchange', function () {
+  var view = linkedMapView();
+  if (view && S.who) flyTo.apply(null, view);
+});
 function setWho(k) {
   specialLeaveForNavigation();
   S.who = k;
@@ -3797,11 +3762,11 @@ function setWho(k) {
   if (window.OWCloud && OWCloud.configured && OWCloud.who() !== k) OWCloud.setWho(k);
   hopIdx = Math.max(0, placesList().map(function (r) { return r.t; }).indexOf(k === 'elena' ? 'Arnold & Annapolis' : 'Chesapeake Beach'));
   document.getElementById('menam').textContent = whoName(k);
-  var h = HOMES[k];
-  S.center.lat = h.lat; S.center.lng = h.lng; S.zoom = START_ZOOM;
+  var h = HOMES[k], view = linkedMapView() || [h.lat, h.lng, START_ZOOM];
+  S.center.lat = view[0]; S.center.lng = view[1]; S.zoom = view[2];
   baseDirty = true;
   document.getElementById('intro').style.display = 'none';
-  setViewButtons('local');
+  setViewButtons(view[2] >= 9.6 ? 'local' : 'dmv');
   renderHop();
   resize();
   startPresence();
@@ -4955,7 +4920,7 @@ var FLORIDA_PROPS=[
  [24.747,-80.983,'pack-bush',11,'land'],[24.903,-80.658,'fl-nature-palm-small',15,'land']
 ];
 var FLORIDA_TERRAIN_TILE=document.createElement('canvas');
-var FLORIDA_GRASS_LOW=[112,149,72],FLORIDA_GRASS_LIT=[173,196,98];
+var FLORIDA_GRASS_LOW=[132,166,86],FLORIDA_GRASS_LIT=[176,201,113];
 var FLORIDA_SAND=[247,209,153],FLORIDA_WET_SAND=[222,175,120];
 var FLORIDA_DEEP_WATER=[24,124,172],FLORIDA_SHALLOWS=[65,192,194],FLORIDA_FOAM=[224,248,226];
 function floridaBlend(a,b,t){
@@ -6496,7 +6461,7 @@ function scenicGround(g) {
   var r=dark?31:243,gr=dark?85:220,b=dark?58:133,texture=broad>.5?moss:grass;
   if(texture){
    var tx=((Math.floor(left+x)%texture.w)+texture.w)%texture.w,ty=((Math.floor(top+y)%texture.h)+texture.h)%texture.h,k=(ty*texture.w+tx)*4;
-   var ta=.14*(1-marylandWeight(lat,lng))*texture.data[k+3]/255,a=ta+alpha*(1-ta);
+   var ta=.14*texture.data[k+3]/255,a=ta+alpha*(1-ta);
    r=(texture.data[k]*ta+r*alpha*(1-ta))/a;gr=(texture.data[k+1]*ta+gr*alpha*(1-ta))/a;b=(texture.data[k+2]*ta+b*alpha*(1-ta))/a;alpha=a;
   }
   var i=((y/step)*cols+x/step)*4;pixels[i]=r;pixels[i+1]=gr;pixels[i+2]=b;pixels[i+3]=alpha*255;
@@ -6914,10 +6879,7 @@ function drawSkyClouds(z,target){
        zooming changes density gently instead of popping clouds on/off. */
     var threshold=.25+terHash(gx,gy,seed+10)*.5;
     cloud.alpha*=cloudEase(threshold-.15,threshold+.15,cloud.room*(isRevealed(lat,lng,.95)?.8:1));
-    var tropical=cloudEase(23.95,24.65,lat)*(1-cloudEase(30.25,31.1,lat))*
-      cloudEase(-86.5,-84.9,lng)*(1-cloudEase(-79.9,-79.25,lng));
-    cloud.alpha*=1-tropical*cloudEase(5.2,7.2,z)*.83;
-    cloud.alpha*=1-marylandWeight(lat,lng)*cloudEase(6.9,8.1,z)*.57;
+    cloud.alpha*=1-cloudEase(5.2,7.2,z)*.70;
     list.push(cloud);
    }
   });
@@ -7014,65 +6976,25 @@ HOOKS.afterOverlays.push(function () {
 });
 
 /* ---- features/ambient.js ---- */
-/* Ambient life: light that follows the real time of day, weather that follows
-   the season, and a burst of sparkle when new ground is cleared. */
-
-var AMB = { tod: 'live', weather: true };
+/* Seasonal weather and celebrations over the permanent daylight map. */
+var AMB = { weather: true };
 try {
-  AMB.tod = localStorage.getItem('ow.tod') || 'live';
   AMB.weather = localStorage.getItem('ow.weather') !== 'off';
 } catch (e) {}
 
-function ambHour() {
-  if (AMB.tod === 'day') return 12;
-  if (AMB.tod === 'night') return 23;
-  var d = new Date();
-  return d.getHours() + d.getMinutes() / 60;
-}
-function ambIsNight(h) { return h < 5.5 || h > 19.5; }
-
-/* [hour, r, g, b, alpha] — blended between neighbours, wrapping midnight */
-var AMB_LIGHT = [
-  [0, 22, 24, 70, .34], [5, 30, 32, 84, .30], [6.5, 255, 150, 110, .16], [8, 255, 230, 200, 0],
-  [16.5, 255, 240, 210, 0], [18, 255, 160, 80, .16], [19.5, 110, 70, 120, .24], [21, 25, 26, 74, .32],
-  [24, 22, 24, 70, .34]
-];
-function ambTint(h) {
-  for (var i = 0; i < AMB_LIGHT.length - 1; i++) {
-    var a = AMB_LIGHT[i], b = AMB_LIGHT[i + 1];
-    if (h >= a[0] && h <= b[0]) {
-      var t = (h - a[0]) / (b[0] - a[0]);
-      return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t, a[4] + (b[4] - a[4]) * t];
-    }
-  }
-  return [0, 0, 0, 0];
-}
-
-HOOKS.afterFog.push(function () {
-  var t = ambTint(ambHour());
-  // The Florida daylight palette is authored independently of local wall time.
-  // An explicitly selected night view still uses its normal tint.
-  if(S.mode==='map'&&AMB.tod==='live'&&S.zoom>=5.5)
-    t[3]*=1-.88*floridaWeight(S.center.lat,S.center.lng);
-  if (t[3] < 0.01) return;
-  ctx.fillStyle = 'rgba(' + (t[0] | 0) + ',' + (t[1] | 0) + ',' + (t[2] | 0) + ',' + t[3].toFixed(3) + ')';
-  ctx.fillRect(0, 0, W, H);
-});
-
 /* ---------- seasonal weather ---------- */
-function ambSeason(night) {
+function ambSeason() {
   var m = new Date().getMonth();
   if (m === 11 || m < 2) return 'snow';
   if (m < 5) return 'petal';
-  if (m < 8) return night ? 'firefly' : 'seed';
+  if (m < 8) return 'seed';
   return 'leaf';
 }
 var AMB_COLORS = {
   snow: ['#FFFFFF', '#EAF4FF'],
   petal: ['#F3A9C7', '#FBD3E4', '#FFFFFF'],
   leaf: ['#E7B765', '#D9825B', '#C2574A'],
-  seed: ['#FFFFFF'],
-  firefly: ['#F5D88E', '#FFE9A8']
+  seed: ['#FFFFFF']
 };
 var ambP = { list: [], kind: '', last: 0 };
 
@@ -7086,7 +7008,6 @@ function ambMake(kind, initial) {
   else if (kind === 'petal') { p.vx = 14 + Math.random() * 16; p.vy = 16 + Math.random() * 14; p.sz = 3; }
   else if (kind === 'leaf') { p.vx = -10 - Math.random() * 14; p.vy = 20 + Math.random() * 16; p.sz = 3; }
   else if (kind === 'seed') { p.vx = 8 + Math.random() * 8; p.vy = -4 - Math.random() * 5; p.y = initial ? Math.random() * H : H + 6; }
-  else { p.vx = -3 + Math.random() * 6; p.vy = -3 + Math.random() * 6; p.y = initial ? Math.random() * H : Math.random() * H; }
   return p;
 }
 
@@ -7094,7 +7015,7 @@ HOOKS.afterOverlays.push(function () {
   if (reduceMotion || !AMB.weather || S.mode !== 'map') return;
   var now = performance.now(), dt = Math.min(0.1, (now - ambP.last) / 1000 || 0.05);
   ambP.last = now;
-  var kind = ambSeason(ambIsNight(ambHour()));
+  var kind = ambSeason();
   var want = Math.min(48, Math.round(W * H / 11000));
   if (kind !== ambP.kind) { ambP.kind = kind; ambP.list = []; }
   while (ambP.list.length < want) ambP.list.push(ambMake(kind, true));
@@ -7105,10 +7026,9 @@ HOOKS.afterOverlays.push(function () {
     p.x += (p.vx + Math.sin(p.ph) * 6) * dt;
     p.y += p.vy * dt;
     if (p.y > H + 8 || p.x > W + 8 || p.x < -8 || p.y < -10) { ambP.list[i] = ambMake(kind, false); if (kind === 'leaf') ambP.list[i].x = Math.random() * (W + 80); continue; }
-    ctx.globalAlpha = kind === 'firefly' ? 0.25 + 0.75 * Math.max(0, Math.sin(p.ph * 1.3)) : (kind === 'seed' ? .55 : .85);
+    ctx.globalAlpha = kind === 'seed' ? .55 : .85;
     ctx.fillStyle = p.c;
     ctx.fillRect(Math.round(p.x), Math.round(p.y), p.sz, kind === 'petal' ? 2 : p.sz);
-    if (kind === 'firefly') { ctx.globalAlpha *= .25; ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, p.sz + 2, p.sz + 2); }
   }
   ctx.globalAlpha = 1;
 });
@@ -7951,8 +7871,8 @@ S.moments = []; S.walks = [];
 try { S.moments = JSON.parse(localStorage.getItem('ow.moments') || '[]'); S.walks = JSON.parse(localStorage.getItem('ow.walks') || '[]'); } catch (e) {}
 ROWHOOKS.moments = function (rows) { S.moments = rows; try { localStorage.setItem('ow.moments', JSON.stringify(rows)); } catch (e) {} };
 ROWHOOKS.walks = function (rows) { S.walks = rows; try { localStorage.setItem('ow.walks', JSON.stringify(rows)); } catch (e) {} };
-AMB.heat = true;
-try { AMB.heat = localStorage.getItem('ow.heat') !== 'off'; } catch (e) {}
+AMB.heat = false;
+try { AMB.heat = localStorage.getItem('ow.heat') === 'on'; } catch (e) {}
 
 /* both phones log the same moment under the same id, so it is only counted once */
 function logMoment(p) {
@@ -10832,7 +10752,7 @@ ACTIONS['mn-us'] = function () {
 };
 ACTIONS['mn-set'] = function () {
   subPage('Settings', '',
-    moreRow('atmos', '🌙', 'Atmosphere & sound', (AMB.tod === 'live' ? 'Real clock' : AMB.tod === 'day' ? 'Always day' : 'Always night') + (AMB.weather ? ' · weather on' : ' · weather off')) +
+    moreRow('atmos', '☀️', 'Atmosphere & sound', 'Daylight · weather ' + (AMB.weather ? 'on' : 'off')) +
     moreRow('trees-toggle', '🌳', TER.on ? 'Trees & boats: on' : 'Trees & boats: off', 'Tap to ' + (TER.on ? 'hide' : 'show')) +
     moreRow('install', '📱', 'Add to home screen', 'Opens like an app') +
     moreRow('sign-out', '🚪', 'Sign out', 'Locks this phone'));
@@ -10885,10 +10805,8 @@ ACTIONS['install'] = function () {
 /* ---------- atmosphere ---------- */
 function openAtmos() {
   function opt(act, v, label, on) { return '<button class="pxbtn" type="button" aria-pressed="' + (on ? 'true' : 'false') + '" data-act="' + act + '" data-v="' + v + '">' + label + '</button>'; }
-  openSheet(head('Atmosphere', 'light, weather and sound') +
-    '<p class="note">The map can follow the real clock — dusk, night and dawn — and the seasons: snow in winter, petals in spring, fireflies on summer nights, leaves in autumn.</p>' +
-    sectionTitle('Time of day') + '<div class="sheet-actions">' +
-      opt('tod', 'live', 'Live clock', AMB.tod === 'live') + opt('tod', 'day', 'Always day', AMB.tod === 'day') + opt('tod', 'night', 'Always night', AMB.tod === 'night') + '</div>' +
+  openSheet(head('Atmosphere', 'weather and sound') +
+    '<p class="note">The map stays in daylight. Seasonal weather adds snow, petals, seeds, and falling leaves.</p>' +
     sectionTitle('Weather') + '<div class="sheet-actions">' +
       opt('weather', 'on', 'On', AMB.weather) + opt('weather', 'off', 'Off', !AMB.weather) + '</div>' +
     sectionTitle('Heat trail') + '<div class="sheet-actions">' +
@@ -10944,7 +10862,6 @@ ACTIONS['song-envnone'] = function () { songPreviewStop(); SEL.env = []; selSave
 ACTIONS['song-ren'] = function (b) { var sg = songById(b.dataset.v); if (!sg) return; var nm = prompt('Rename song:', sg.name); if (nm && nm.trim()) songRename(b.dataset.v, nm.trim(), openSongs); };
 ACTIONS['song-prev'] = function (b) { songPreview(b.dataset.v); openSongs(); };
 ACTIONS['song-del'] = function (b) { songPreviewStop(); songRemove(b.dataset.v, openSongs); };
-ACTIONS['tod'] = function (b) { AMB.tod = b.dataset.v; try { localStorage.setItem('ow.tod', AMB.tod); } catch (e) {} openAtmos(); draw(); };
 ACTIONS['weather'] = function (b) { AMB.weather = b.dataset.v === 'on'; try { localStorage.setItem('ow.weather', AMB.weather ? 'on' : 'off'); } catch (e) {} openAtmos(); draw(); };
 ACTIONS['heat'] = function (b) { AMB.heat = b.dataset.v === 'on'; try { localStorage.setItem('ow.heat', AMB.heat ? 'on' : 'off'); } catch (e) {} openAtmos(); draw(); };
 ACTIONS['snd'] = function (b) { setSound(b.dataset.v === 'on'); openAtmos(); };

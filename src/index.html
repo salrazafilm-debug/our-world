@@ -842,10 +842,9 @@ body.locked #app, body.locked #intro, body.locked #lightbox, body.locked #quote{
 /* ============================== constants ============================== */
 var C = {
   bg:'#FFF8FB', pink:'#D85A92', deep:'#9F3D6D', princess:'#F3A9C7',
-  gold:'#FFD56A', softgold:'#FFF0B2', land:'#9AD66F', landdeep:'#397E55',
+  gold:'#FFD56A', softgold:'#FFF0B2', land:'#9fc275', landdeep:'#397E55',
   water:'#31AFE9', waterlite:'#91DDF8', fog:'#E9D8F2', cloud:'#F9EAF7',
-  ink:'#3D2838', space:'#1F1D39',
-  landmuted:'#87C96D', landmutededge:'#579B60'
+  ink:'#3D2838', space:'#1F1D39'
 };
 var HOMES = {
   bruce: { who:'bruce', name:'Bruce', label:'Chesapeake Beach', lat:38.6935, lng:-76.5333, r:24 },
@@ -1311,7 +1310,7 @@ function drawBase() {
     }
   }
 
-  /* land — county polygons overlap into one silhouette; core states read brighter */
+  /* Detailed county polygons and the coarse world use the same daylight palette. */
   var i, k, j, st, ring, p;
 
   /* the rest of the planet: coarse world land sits under the detailed states so
@@ -1341,7 +1340,7 @@ function drawBase() {
     }
     g.closePath();
     g.strokeStyle = 'rgba(255,255,255,.62)'; g.lineWidth = 2.2; g.lineJoin = 'round'; g.stroke();
-    g.fillStyle = C.landmuted; g.fill();
+    g.fillStyle = C.land; g.fill();
   }
 
   g.restore();
@@ -1363,7 +1362,7 @@ function drawBase() {
 
   for (i = 0; i < GEO.states.length; i++) {
     st = GEO.states[i];
-    g.fillStyle = st.core ? C.land : C.landmuted;
+    g.fillStyle = C.land;
     for (k = 0; k < st.rings.length; k++) {
       ring = st.rings[k];
       g.beginPath();
@@ -1380,7 +1379,7 @@ function drawBase() {
     g.lineWidth = 0.4; g.lineJoin = 'round';
     for (i = 0; i < GEO.states.length; i++) {
       st = GEO.states[i];
-      g.strokeStyle = st.core ? 'rgba(94,141,99,.55)' : 'rgba(140,138,128,.45)';
+      g.strokeStyle = 'rgba(94,141,99,.48)';
       for (k = 0; k < st.rings.length; k++) {
         ring = st.rings[k];
         g.beginPath();
@@ -1421,52 +1420,6 @@ function drawBase() {
       for (j = 0; j < pts.length; j++) { p = P(pts[j][1], pts[j][0]); if (j === 0) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]); }
       g.stroke();
     }
-  }
-  /* Ground we have stood on comes alive — the muted states turn the same green as
-     home inside a cleared region, then everything ours takes a warm gold cast. */
-  var rs2 = allRegions();
-  for (var ri = 0; ri < rs2.length; ri++) {
-    var rp = proj(rs2[ri].lat, rs2[ri].lng), rr2 = kmToPx(rs2[ri].r) / s;
-    if (rr2 < 1) continue;
-    var rcx = rp.x / s, rcy = rp.y / s;
-    if (rcx < -rr2 - 30 || rcy < -rr2 - 30 || rcx > bw + rr2 + 30 || rcy > bh + rr2 + 30) continue;
-
-    g.save();
-    blobPath(g, rcx, rcy, rr2, blobFor(rs2[ri].id));
-    g.clip();
-    for (i = 0; i < GEO.states.length; i++) {
-      st = GEO.states[i];
-      if (st.core) continue;
-      g.fillStyle = C.land;
-      for (k = 0; k < st.rings.length; k++) {
-        ring = st.rings[k];
-        g.beginPath();
-        for (j = 0; j < ring.length; j += 2) {
-          p = P(ring[j], ring[j+1]);
-          if (j === 0) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]);
-        }
-        g.closePath(); g.fill();
-      }
-      if (z > 6.2) {
-        g.strokeStyle = 'rgba(94,141,99,.55)'; g.lineWidth = 0.4;
-        for (k = 0; k < st.rings.length; k++) {
-          ring = st.rings[k];
-          g.beginPath();
-          for (j = 0; j < ring.length; j += 2) {
-            p = P(ring[j], ring[j+1]);
-            if (j === 0) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]);
-          }
-          g.closePath(); g.stroke();
-        }
-      }
-    }
-    g.restore();
-
-    var wg = g.createRadialGradient(rcx, rcy, 0, rcx, rcy, rr2);
-    wg.addColorStop(0, 'rgba(255,232,164,.12)');
-    wg.addColorStop(0.62, 'rgba(255,213,106,.08)');
-    wg.addColorStop(1, 'rgba(231,183,101,0)');
-    g.fillStyle = wg; g.beginPath(); g.arc(rcx, rcy, rr2, 0, 7); g.fill();
   }
   marylandBay(g, s);
   floridaBase(g, s);
@@ -2233,7 +2186,7 @@ function enterGlobe(scale) {
     if(SPECIAL.animation)return;
     specialLeaveForNavigation();
     if (v === 'local') { var h = HOMES[S.who] || HOMES.bruce; flyTo(h.lat, h.lng, 11.2); }
-    else if (v === 'dmv') flyTo(38.93, -76.95, 7.8);     /* the home base, framed like the reference art */
+    else if (v === 'dmv') flyTo.apply(null, CHESAPEAKE_MAP_VIEW);
     else if (v === 'earth') enterGlobe(1.05);
     else enterGlobe(0.62);
   });
@@ -3288,6 +3241,18 @@ function paintIntroSprites() {
     else drawSprite(g, SP.cottage, PAL.gold, 36, 70, 5, '#FFFFFF');
   });
 }
+function linkedMapView() {
+  var place = location.hash.slice(1);
+  if (place === 'florida') return [27.55, -81.76, 6.62];
+  if (place === 'chesapeake') return CHESAPEAKE_MAP_VIEW;
+  if (place === 'dc') return DC_MAP_VIEW;
+  var district = FLORIDA_DISTRICT_VIEWS[place === 'keys' ? 'key-west' : place];
+  return Array.isArray(district) ? district : null;
+}
+window.addEventListener('hashchange', function () {
+  var view = linkedMapView();
+  if (view && S.who) flyTo.apply(null, view);
+});
 function setWho(k) {
   specialLeaveForNavigation();
   S.who = k;
@@ -3295,11 +3260,11 @@ function setWho(k) {
   if (window.OWCloud && OWCloud.configured && OWCloud.who() !== k) OWCloud.setWho(k);
   hopIdx = Math.max(0, placesList().map(function (r) { return r.t; }).indexOf(k === 'elena' ? 'Arnold & Annapolis' : 'Chesapeake Beach'));
   document.getElementById('menam').textContent = whoName(k);
-  var h = HOMES[k];
-  S.center.lat = h.lat; S.center.lng = h.lng; S.zoom = START_ZOOM;
+  var h = HOMES[k], view = linkedMapView() || [h.lat, h.lng, START_ZOOM];
+  S.center.lat = view[0]; S.center.lng = view[1]; S.zoom = view[2];
   baseDirty = true;
   document.getElementById('intro').style.display = 'none';
-  setViewButtons('local');
+  setViewButtons(view[2] >= 9.6 ? 'local' : 'dmv');
   renderHop();
   resize();
   startPresence();
