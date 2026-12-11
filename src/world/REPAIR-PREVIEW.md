@@ -186,3 +186,10 @@ reserves vegetation clearance and bridges retain the geographic water crossings.
 Sampling clips to the viewport even at maximum zoom. Ground grain is subdued
 around Maryland and water highlights are quieter. Original sheets, alpha-safe
 exports and metadata are retained; deployment is still pending visual approval.
+
+
+## Chesapeake spacing pass
+
+At regional scale, smaller landmark clearings open room around the homes, post office, DC, and Northern Virginia. Baltimore Harbor, Annapolis Harbor, Old Town Alexandria, and Great Falls have their own small landmark groups. On the local Washington map, the Capitol and Monument move toward their geographic anchors as the smaller civic sites appear. The DC street network uses narrower strokes, and the shared cloud layer leaves more of the Potomac in view.
+
+Place references used for the artwork are the [Annapolis Harbormaster](https://annapolis.gov/1200/About-Us), the [Old Town Alexandria waterfront](https://visitalexandria.com/things-to-do/waterfront-activities/), and [Great Falls Park](https://home.nps.gov/grfa/planyourvisit/directions.htm).

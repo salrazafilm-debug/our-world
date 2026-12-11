@@ -30,3 +30,7 @@ The image generator used the attached Florida illustration as the lighting and p
 ## Miami neighborhood pass
 
 Miami's downtown silhouette has room to grow at the statewide zoom. At district zoom the view frames the skyline, the palm garden and arts block on the inland approach, the cottages south of the plaza, and the bayfront. Residential streets follow the coast-facing routes and lead back to the main waterfront. Land checks apply to the building bases and paving. The marina decks stop in water and join only dry shoreline approaches.
+
+## South Beach and statewide scale
+
+Miami uses a larger inland plot at statewide zoom so the full skyline fits above the coast. It returns to the district layout as the view closes in. On the Atlantic side of South Beach, sand widens toward the surf. The land mask also sets the side-to-side position of the boardwalk, hotel plots, palms, and beach furniture, so each can follow the island through a zoom.

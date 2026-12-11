@@ -115,12 +115,11 @@ var POIS = [
   ['dca', 'Reagan National Airport', 38.8512, -77.0402, 'airport', 8.6, 'Ronald Reagan Washington National (DCA), right on the Potomac.'],
   ['bwi', 'BWI Airport', 39.1774, -76.6684, 'airport', 8.6, 'Baltimore/Washington International Thurgood Marshall (BWI).'],
   ['iad', 'Dulles Airport', 38.9531, -77.4565, 'airport', 8.6, 'Washington Dulles International (IAD).'],
-  ['whitehouse', 'The White House', 38.8977, -77.0365, 'whitehouse', 12.2, '1600 Pennsylvania Avenue.'],
-  ['lincoln', 'Lincoln Memorial', 38.8893, -77.0502, 'temple', 12.2, 'At the west end of the National Mall, facing the Reflecting Pool.'],
-  ['jefferson', 'Jefferson Memorial', 38.8814, -77.0365, 'dome', 12.2, 'On the Tidal Basin, ringed by cherry trees.'],
-  ['smithsonian', 'Smithsonian Castle', 38.8888, -77.0260, 'castle', 12.6, 'The red sandstone castle on the Mall.']
+  ['whitehouse', 'The White House', 38.8977, -77.0365, 'whitehouse', 11.95, '1600 Pennsylvania Avenue.'],
+  ['lincoln', 'Lincoln Memorial', 38.8893, -77.0502, 'temple', 11.95, 'At the west end of the National Mall, facing the Reflecting Pool.'],
+  ['jefferson', 'Jefferson Memorial', 38.8814, -77.0365, 'dome', 11.95, 'On the Tidal Basin, ringed by cherry trees.'],
+  ['smithsonian', 'Smithsonian Castle', 38.8888, -77.0260, 'castle', 12.25, 'The red sandstone castle on the Mall.']
 ];
-var POI_DC_DETAIL = 12.2;               /* from this zoom the single DC picture gives way to the real buildings */
 function poiScale(z, from) { return Math.max(2, Math.min(5, Math.round(2 + (z - from) * 0.9))); }
 HOOKS.beforePins.push(function () {
   if (S.mode !== 'map') return;
@@ -128,7 +127,10 @@ HOOKS.beforePins.push(function () {
   POIS.forEach(function (it) {
     if (z < it[5]) return;
     var p = proj(it[2], it[3]); if (p.x < -40 || p.y < -50 || p.x > W + 40 || p.y > H + 30) return;
-    var s = poiScale(z, it[5]), a = Math.min(1, (z - it[5]) / 0.5 + 0.35), b;
+    var civic=it[5]>=11.9, airport=it[4]==='airport';
+    var s = airport?2:civic?Math.min(3,1.5+Math.max(0,z-12.8)*.4):poiScale(z,it[5]);
+    var a = Math.min(1, (z - it[5]) / 0.5 + 0.35), b;
+    if(civic&&it[0]==='whitehouse')p.x+=28*(1-cloudEase(12.5,13.35,z));
     ctx.save(); ctx.globalAlpha = a;
     if (/^art:/.test(it[4])) {
       /* a painted picture, kept well under the castle's size: about 40% of a home's height, growing gently with zoom */
@@ -142,7 +144,7 @@ HOOKS.beforePins.push(function () {
     ctx.restore();
     if (!b) return;
     addHit({ x: b.x - 6, y: b.y - 6, w: b.w + 12, h: b.h + 12 }, { kind: 'poi', id: it[0] });
-    if (z > it[5] + 0.6 && !/^art:/.test(it[4])) tryLabel(p.x, b.y - 3, it[1], { size: 12, force: 1 });      /* a painted picture speaks for itself */
+    if ((civic&&z>=12.28||z>it[5]+.6)&&!/^art:/.test(it[4])) mapPlaceLabel(it[1],p.x,b.y-5,12);      /* a painted picture speaks for itself */
     labelBoxes.push({ x: b.x - 3, y: b.y - 3, w: b.w + 6, h: b.h + 6 });
   });
 });

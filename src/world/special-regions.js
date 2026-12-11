@@ -106,15 +106,17 @@ function specialPoint(config,id){return (config.stops||config.points).filter(fun
 function specialLanding(id){
   var config=SPECIAL_REGIONS[id];if(!config)return;
   if(id==='florida-area'){
-    var view=FLORIDA_DISTRICT_VIEWS.miami;
+    var view=FLORIDA_DISTRICT_VIEWS.miami,beach=FLORIDA_DISTRICT_VIEWS['south-beach'];
     openSheet(head('Miami','Our next trip · Florida')+
       '<p class="note">An Art Deco waterfront on the real map. Step into the illustrated Miami scene together.</p>'+
       '<div class="sheet-actions"><button class="pxbtn primary" data-act="region-open" data-region="florida-area">Enter Miami</button>'+
-      '<button class="pxbtn" data-act="goto" data-lat="'+view[0]+'" data-lng="'+view[1]+'" data-z="'+view[2]+'">Zoom to district</button><button class="pxbtn" data-act="close">Close</button></div>');
+      '<button class="pxbtn" data-act="goto" data-lat="'+view[0]+'" data-lng="'+view[1]+'" data-z="'+view[2]+'">Zoom to district</button>'+
+      '<button class="pxbtn" data-act="goto" data-lat="'+beach[0]+'" data-lng="'+beach[1]+'" data-z="'+beach[2]+'">South Beach</button><button class="pxbtn" data-act="close">Close</button></div>');
     return;
   }
-  var memories=nearbyList(config.anchor.lat,config.anchor.lng,10);
-  openSheet(head(config.name,'A closer view of our world')+'<p class="note">Explore the illustrated '+(config.level==='closeup'?'waterfront':'region')+', pan around, and revisit memories at their mapped locations.</p>'+listHtml(memories,'No memories here yet.')+'<div class="sheet-actions"><button class="pxbtn primary" data-act="region-open" data-region="'+id+'">Explore Closer</button><button class="pxbtn" data-act="close">Close</button></div>');
+  var memories=nearbyList(config.anchor.lat,config.anchor.lng,10), mapButton='';
+  if(id==='dc-area')mapButton='<button class="pxbtn" type="button" data-act="goto" data-lat="'+DC_MAP_VIEW[0]+'" data-lng="'+DC_MAP_VIEW[1]+'" data-z="'+DC_MAP_VIEW[2]+'">Zoom to DC</button>';
+  openSheet(head(config.name,'A closer view of our world')+'<p class="note">Explore the illustrated '+(config.level==='closeup'?'waterfront':'region')+', pan around, and revisit memories at their mapped locations.</p>'+listHtml(memories,'No memories here yet.')+'<div class="sheet-actions"><button class="pxbtn primary" data-act="region-open" data-region="'+id+'">Explore Closer</button>'+mapButton+'<button class="pxbtn" data-act="close">Close</button></div>');
 }
 function specialOpenPoint(id){
   var config=SPECIAL.active,p=specialPoint(config,id);if(!p)return;

@@ -100,44 +100,46 @@ function drawOsmRoads(g) {
   if (!OSMR.ready || S.zoom < OSM_STYLE[0].z0) return;
   var z = S.zoom, sc = osmWidthScale(z), a = unproj(-30, -30), b = unproj(W + 30, H + 30);
   var lo = Math.min(a.lat, b.lat), hi = Math.max(a.lat, b.lat), l = Math.min(a.lng, b.lng), r = Math.max(a.lng, b.lng);
-  var by = [[], [], [], [], []];
+  var styles = [[[], [], [], [], []], [[], [], [], [], []]];
   for (var id in OSMR.areas) OSMR.areas[id].roads.forEach(function (rd) {
     var bb = rd.bb; if (bb[2] < lo || bb[0] > hi || bb[3] < l || bb[1] > r) return;
-    var st = OSM_STYLE[rd.c]; if (z < st.z0) return; by[rd.c].push(rd);
+    var st = OSM_STYLE[rd.c]; if (z < st.z0) return; styles[id==='dc'?1:0][rd.c].push(rd);
   });
   /* a point counts as dry if it, or a point a few pixels to either side, is land: the base coastline is simplified */
   function dry(x, y) { return terrainAt(x, y) === 'land' || terrainAt(x - 4, y) === 'land' || terrainAt(x + 4, y) === 'land'; }
   g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
-  for (var c = 4; c >= 0; c--) {                           /* small streets first, so bigger roads sit on top */
-    var list = by[c]; if (!list.length) continue;
-    var st = OSM_STYLE[c], alpha = cloudEase(st.z0, st.z1, z); if (alpha < 0.02) continue;
-    var w = st.w * sc, LV = [[new Path2D(), new Path2D()], [new Path2D(), new Path2D()], [new Path2D(), new Path2D()], [new Path2D(), new Path2D()]];
-    list.forEach(function (rd) {
-      if (rd.fade <= 0.05) return;
-      var lv = LV[Math.min(3, Math.floor(rd.fade * 4))], land = lv[0], span = lv[1];
-      var pts = rd.pts, last = null;
-      for (var i = 0; i < pts.length; i += 2) {
-        var p = proj(pts[i], pts[i + 1]), ok = rd.b || dry(p.x, p.y);
-        if (last && ok) {
-          var dx = p.x - last.x, dy = p.y - last.y, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 14)), good = true;
-          if (!rd.b) for (var k = 1; k < n; k++) if (!dry(last.x + dx * k / n, last.y + dy * k / n)) { good = false; break; }
-          if (good) { (rd.b ? span : land).moveTo(last.x, last.y); (rd.b ? span : land).lineTo(p.x, p.y); }
+  styles.forEach(function(by,civic){
+    for (var c = 4; c >= 0; c--) {                           /* small streets first, so bigger roads sit on top */
+      var list = by[c]; if (!list.length) continue;
+      var st = OSM_STYLE[c], alpha = cloudEase(st.z0, st.z1, z); if (alpha < 0.02) continue;
+      var w = st.w * sc * (civic ? .61 : 1), kerb=civic?1:2.2, LV = [[new Path2D(), new Path2D()], [new Path2D(), new Path2D()], [new Path2D(), new Path2D()], [new Path2D(), new Path2D()]];
+      list.forEach(function (rd) {
+        if (rd.fade <= 0.05) return;
+        var lv = LV[Math.min(3, Math.floor(rd.fade * 4))], land = lv[0], span = lv[1];
+        var pts = rd.pts, last = null;
+        for (var i = 0; i < pts.length; i += 2) {
+          var p = proj(pts[i], pts[i + 1]), ok = rd.b || dry(p.x, p.y);
+          if (last && ok) {
+            var dx = p.x - last.x, dy = p.y - last.y, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 14)), good = true;
+            if (!rd.b) for (var k = 1; k < n; k++) if (!dry(last.x + dx * k / n, last.y + dy * k / n)) { good = false; break; }
+            if (good) { (rd.b ? span : land).moveTo(last.x, last.y); (rd.b ? span : land).lineTo(p.x, p.y); }
+          }
+          last = ok ? p : null;
         }
-        last = ok ? p : null;
-      }
-    });
-    LV.forEach(function (lv, li) {
-      var land = lv[0], span = lv[1];
-      g.globalAlpha = alpha * (li + 1) / 4;
-      g.strokeStyle = st.edge; g.lineWidth = w + 2.2; g.stroke(land);
-      g.strokeStyle = '#8c8f97'; g.lineWidth = w + 2.6; g.stroke(span);          /* a bridge keeps a cool grey edge over water */
-      g.strokeStyle = st.fill; g.lineWidth = w; g.stroke(land);
-      g.strokeStyle = '#b4bcc2'; g.lineWidth = w; g.stroke(span);
-      if (c === 0 && w >= 4.2) { g.setLineDash([Math.max(4, w * 0.9), Math.max(7, w * 1.5)]); g.strokeStyle = '#fff0ce'; g.lineWidth = Math.max(0.8, w * 0.14); g.globalAlpha = alpha * 0.8 * (li + 1) / 4; g.stroke(land); g.stroke(span); g.setLineDash([]); }
-    });
-  }
+      });
+      LV.forEach(function (lv, li) {
+        var land = lv[0], span = lv[1];
+        g.globalAlpha = alpha * (li + 1) / 4 * (civic?.73:1);
+        g.strokeStyle = st.edge; g.lineWidth = w + kerb; g.stroke(land);
+        g.strokeStyle = '#8c8f97'; g.lineWidth = w + kerb+.4; g.stroke(span);          /* a bridge keeps a cool grey edge over water */
+        g.strokeStyle = st.fill; g.lineWidth = w; g.stroke(land);
+        g.strokeStyle = '#b4bcc2'; g.lineWidth = w; g.stroke(span);
+        if (c === 0 && w >= 4.2) { g.setLineDash([Math.max(4, w * 0.9), Math.max(7, w * 1.5)]); g.strokeStyle = '#fff0ce'; g.lineWidth = Math.max(0.8, w * 0.14); g.globalAlpha = alpha * 0.8 * (li + 1) / 4; g.stroke(land); g.stroke(span); g.setLineDash([]); }
+      });
+    }
+  });
   g.restore();
-  osmHouses(g, by[4], sc);
+  osmHouses(g, styles[0][4].concat(styles[1][4]), sc);
 }
 
 /* ---------- a few tiny houses along residential streets: shows a neighbourhood, not every real house ---------- */
@@ -230,6 +232,7 @@ HOOKS.afterOverlays.push(function () {
   var z = S.zoom, alpha = cloudEase(11.0, 11.8, z), size = Math.min(190, 100 + (z - 11) * 28);
   if (alpha < 0.02) return;
   for (var id in OSMR.areas) {
+    if(id==='dc')continue;
     var A = OSMR.areas[id], B = A.crop || A.bbox; if (!B) continue;
     var p0 = proj(B[2], B[1]), p1 = proj(B[0], B[3]);
     if (p1.x < -size || p0.x > W + size || p1.y < -size || p0.y > H + size) continue;

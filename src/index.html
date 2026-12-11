@@ -1680,7 +1680,7 @@ function homeDisplayPos(k, z) {
   if (c === undefined) {
     c = 0;
     if(k==='bruce'){
-      var half=homeArtH(z)*.86*1.6*.47;
+      var half=chesapeakeLandmarkH(z)*.86*1.6*.47;
       for(var dx=0;dx<=180;dx+=3){var x=p.x-dx;if(terrainAt(x-half,p.y+5)==='land'&&terrainAt(x+half,p.y+5)==='land'&&terrainAt(x,p.y-10)==='land'){c=dx;break;}}
     } else if (terrainAt(p.x,p.y)!=='land') {
       for(var dx=3;dx<=36;dx+=3) if(terrainAt(p.x-dx,p.y)==='land'){c=dx;break;}
@@ -1840,7 +1840,6 @@ function drawMapOverlays() {
     if (!special && !planned && !isRevealed(lm[2], lm[3], 1.06)) continue;
     p = proj(lm[2], lm[3]);
     if(lm[0]==='dc')p=repairPoint('dc');               /* the big DC picture stays at every zoom; smaller buildings join it up close */
-    var dcFade=1;
     if (p.x < -50 || p.y < -60 || p.x > W + 50 || p.y > H + 30) continue;
     if (!special && z < 9.4 && Object.keys(HBBOX).some(function (k) { var hb = HBBOX[k]; return p.x > hb.x - 24 && p.x < hb.x + hb.w + 24 && p.y > hb.y - 10 && p.y < hb.y + hb.h + 40; })) continue;
     var lsc = Math.max(3, Math.min(10, Math.round(1.26 * (z - 6.5) * (lm[6] || 1))));   /* grows smoothly with zoom, never smaller when you zoom in */
@@ -1898,14 +1897,22 @@ function drawMapOverlays() {
       ctx.fillStyle = 'rgba(165,225,229,' + (0.16 + shim * 0.16) + ')';
       ctx.beginPath(); ctx.arc(p.x, p.y - 8 * lsc, 11 * lsc, 0, 7); ctx.fill();
     }
-    ctx.save();ctx.globalAlpha*=dcFade;
-    if(lm[0]==='dc'){
-      var monument=drawArt(ctx,'pack-monument',p.x-homeArtH(z)*.66,p.y-4,homeArtH(z)*1.08,DPR);
+
+    var isDC=lm[0]==='dc',height=Math.min(102,58+(z-7)*13);
+    if(isDC){
+      var detail=cloudEase(10.25,11.75,z),h=chesapeakeLandmarkH(z);
+      var monument=drawArt(ctx,'pack-monument',p.x-h*.66*(1-detail),p.y-4*(1-detail),h*(1.04-.56*detail),DPR);
       if(monument)addHit(monument,{kind:'landmark',id:'dc'});
+      var capitol=specialPoint(special,'capitol'),civic=proj(capitol.lat,capitol.lng);
+      p={x:p.x+(civic.x-p.x)*detail,y:p.y+(civic.y-p.y)*detail};
+      height=Math.min(76,h*(.83-.21*detail));
     }
-    var lb = (special&&drawArt(ctx,special.worldIcon,p.x,p.y,Math.min(102,(58+(z-7)*13)*(lm[0]==='dc'?.85:1)),DPR)) || (lm[7] ? drawSprite(ctx, SP[lm[4]], PAL[lm[4]], p.x, p.y, lsc, null) : lmDraw(lm[4], p.x, p.y, lsc));
-    ctx.restore();
-    if(special&&z>9.2)tryLabel(p.x,Math.max(28,lb.y-18),lm[0]==='miami'?'FLORIDA · MIAMI':lm[1],{size:13,fg:C.deep,bg:'rgba(255,251,253,.92)',border:C.berry,force:1});
+    var lb = (special&&drawArt(ctx,special.worldIcon,p.x,p.y,height,DPR)) || (lm[7] ? drawSprite(ctx, SP[lm[4]], PAL[lm[4]], p.x, p.y, lsc, null) : lmDraw(lm[4], p.x, p.y, lsc));
+    if(isDC&&z>=7.8&&z<9.6){
+      var dcBox=repairBox('dc');
+      if(!mapPlaceLabel('Washington, DC',p.x,dcBox.y-12,14))mapPlaceLabel('Washington, DC',p.x,p.y+chesapeakeLandmarkH(z)*.59,14);
+    }
+    else if(special&&z>9.2)tryLabel(p.x,Math.max(28,lb.y-8),isDC&&z>=11.75?'US Capitol':lm[1],{size:13,fg:C.deep,bg:'rgba(255,251,253,.92)',border:C.berry});
     else if (z > 9.6) tryLabel(p.x, lb.y - 2, lm[1], { size: 13, fg: C.deep, border: C.gold, force: 1 });
     labelBoxes.push({ x: lb.x - 4, y: lb.y - 4, w: lb.w + 8, h: lb.h + 8 });
     addHit({ x: lb.x - 8, y: lb.y - 20, w: lb.w + 16, h: lb.h + 26 }, { kind: 'landmark', id: lm[0] });
@@ -1918,7 +1925,7 @@ function drawMapOverlays() {
     if (q.x < -60 || q.y < -70 || q.x > W + 60 || q.y > H + 40) return;
     var sc = z > 10.6 ? 4 : (z > 9 ? 3 : 2);
     var bob = 0;                       /* homes stand still — everything placed beside them depends on it */
-    var hz = homeArtH(z);
+    var hz = chesapeakeLandmarkH(z);
     var box = (k === 'elena' ? drawArt(ctx, 'story-castle', q.x, q.y, hz * 1.12, DPR) : drawArt(ctx, 'blue-cottage-map', q.x, q.y, hz * .86, DPR)) ||
       (k === 'elena'
         ? drawSprite(ctx, SP.castle, PAL.castle, q.x, q.y + bob, sc, '#FFFFFF')
@@ -2861,6 +2868,7 @@ function openItem(item) {
   S.selected = item;
   if(item.kind==='scene-point'){specialOpenPoint(item.id);return;}
   if (item.kind === 'mail') { mailOpen(); return; }
+  if (item.kind === 'chesapeake-stop') { chesapeakeOpenStop(item.id); return; }
   if (item.kind === 'poi') { poiOpen(item.id); return; }
   if (item.kind === 'avatar') { openAvatarInfo(item.who); return; }
   if (item.kind === 'beacon') { flyTo(item.lat, item.lng, 10.8); return; }

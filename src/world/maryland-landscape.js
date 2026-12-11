@@ -23,7 +23,7 @@ var MD_PATHS=[];
 function marylandPathNear(x,y,margin){return MD_PATHS.some(function(p){for(var i=0;i<=20;i++){var t=i/20,u=1-t,px=u*u*p[0].x+2*u*t*p[1].x+t*t*p[2].x,py=u*u*p[0].y+2*u*t*p[1].y+t*t*p[2].y;if(Math.hypot(x-px,y-py)<margin)return true;}return false;});}
 function marylandLandClip(g,box){g.beginPath();for(var y=box.y;y<box.y+box.h;y+=5)for(var x=box.x;x<box.x+box.w;x+=5)if(scenicLand(x,y))g.rect(x,y,5,5);g.clip();}
 function marylandGrounds(g){
- var p=marylandPoints(),u=homeArtH(S.zoom);
+ var p=marylandPoints(),u=chesapeakeLandmarkH(S.zoom);
  /* Broad woodland floors tie the trees into coherent terrain regions. */
  MD_GROVES.forEach(function(a,i){var q=proj(a[0],a[1]),r=Math.abs(proj(a[0],a[1]+a[2]*1.4).x-q.x);if(r<4||q.x+r<0||q.x-r>W||q.y+r<0||q.y-r>H)return;
   g.save();marylandLandClip(g,{x:Math.max(0,q.x-r*1.2),y:Math.max(0,q.y-r*1.2),w:Math.min(W,r*2.4),h:Math.min(H,r*2.4)});
@@ -33,7 +33,22 @@ function marylandGrounds(g){
  drawStoryRoads(g);
  drawOsmRoads(g);                    /* real streets, where we have them */
  g.save();g.lineCap='round';g.lineJoin='round';
- MD_PATHS=S.zoom>=11?[]:marylandPathPoints();MD_PATHS.forEach(function(a){       /* up close the real streets replace the drawn paths */g.beginPath();g.moveTo(a[0].x,a[0].y);g.quadraticCurveTo(a[1].x,a[1].y,a[2].x,a[2].y);g.strokeStyle='#b6a175';g.lineWidth=Math.max(6,u*.12);g.stroke();g.strokeStyle='#e4ca95';g.lineWidth=Math.max(4,u*.075);g.stroke();});g.restore();
+
+ MD_PATHS=S.zoom>=11?[]:marylandPathPoints();
+ MD_PATHS.forEach(function(a){
+  var steps=Math.max(4,Math.min(160,Math.ceil(Math.hypot(a[2].x-a[0].x,a[2].y-a[0].y)/3)));
+  var dry=false;
+  g.beginPath();
+  for(var i=0;i<=steps;i++){
+   var t=i/steps,r=1-t,x=r*r*a[0].x+2*r*t*a[1].x+t*t*a[2].x,y=r*r*a[0].y+2*r*t*a[1].y+t*t*a[2].y;
+   if(!scenicLand(x,y)){dry=false;continue;}
+   if(dry)g.lineTo(x,y);else g.moveTo(x,y);
+   dry=true;
+  }
+  g.strokeStyle='#b6a175';g.lineWidth=Math.max(4,u*.095);g.stroke();
+  g.strokeStyle='#e4ca95';g.lineWidth=Math.max(2.5,u*.055);g.stroke();
+ });
+ g.restore();
  ['e','b','m'].forEach(function(id){var a=p[id],rx=u*(id==='m'?.86:1.02),ry=u*.29;if(a.x<-rx||a.x>W+rx||a.y<-u||a.y>H+u)return;
   if(id==='b'&&S.zoom>=10.6)return;             /* Bruce's house stands straight on the ground among the streets, no forecourt */
   g.save();marylandLandClip(g,{x:a.x-rx-8,y:a.y-u*.35,w:rx*2+16,h:u*.85});
@@ -47,7 +62,7 @@ function marylandGrounds(g){
  });
 }
 var MD_GROVES=[[39.35,-77.25,.22],[39.22,-76.83,.18],[39.48,-76.45,.18],[39.16,-76.42,.12],[38.99,-77.32,.15],[38.87,-76.83,.12],[38.68,-77.02,.19],[38.49,-76.75,.17],[38.32,-76.57,.16],[38.85,-75.93,.18],[39.12,-75.8,.16],[38.30,-75.65,.18]];
-var MD_TOWNS=[[39.29,-76.61,'Baltimore'],[39.74,-75.55,'Wilmington'],[38.75,-76.55,'Calvert']],MD_TOWNBOXES=[];
+var MD_TOWNS=[[39.74,-75.55,'Wilmington'],[38.75,-76.55,'Calvert']],MD_TOWNBOXES=[];
 function marylandForest(lat,lng){var v=0;MD_GROVES.forEach(function(a){var dx=(lng-a[1])*.78,dy=lat-a[0],d=Math.hypot(dx,dy)/(a[2]*1.65);v=Math.max(v,1-cloudEase(.35,1,d));});return v;}
 function marylandVegetation(g){
  var z=S.zoom;if(z<5.8)return;var tl=unproj(-70,-70),br=unproj(W+70,H+70),u=homeArtH(z),items=[];
@@ -69,7 +84,7 @@ function marylandDetails(g){
  /* Overlapping distant ridges establish a back-to-front relief hierarchy. */
  [[39.40,-77.35,.78],[39.48,-77.53,.62]].forEach(function(a,i){var q=proj(a[0],a[1]),u=homeArtH(S.zoom);if(q.x>-u&&q.x<W+u&&q.y>-u&&q.y<H+u&&scenicLand(q.x,q.y)&&!repairClear(q.x,q.y))drawArt(g,i?'soft-hills':'soft-ridge',q.x,q.y,u*a[2],1);});
  marylandVegetation(g);
- var u=homeArtH(S.zoom),p=marylandPoints();
+ var u=chesapeakeLandmarkH(S.zoom),p=marylandPoints();
  /* Garden framing is authored per landmark, never a random building scatter. */
  ['e','m','b'].forEach(function(id){var a=p[id];if(a.x<-u*2||a.x>W+u*2||a.y<-u||a.y>H+u)return;if(id==='b'&&S.zoom>=10.6)return;
   [-1,1].forEach(function(side){var x=a.x+side*u*(id==='m'?.77:.94),y=a.y+u*.15;if(scenicLand(x,y)){marylandLamp(g,x,y,u*.31);drawArt(g,'pack-flowers',x+side*5,y+3,u*.16,1);}});
@@ -77,8 +92,8 @@ function marylandDetails(g){
   trees.forEach(function(v,i){var x=a.x+v[0]*u,y=a.y+v[1]*u;if(scenicLand(x,y))drawArt(g,i%2?'pack-pine':'pack-cherry',x,y,u*.43,1);});
   if(scenicLand(a.x-u*.50,a.y+u*.23))drawArt(g,'bench',a.x-u*.50,a.y+u*.23,u*.15,1);
  });
- marylandHarbor(g,39.015,-76.47,'annapolis');
  marylandRelief(g,p.n,u);
+ chesapeakeStops(g);
  /* Supporting towns use existing geographic names and never create new taps. */
  MD_TOWNBOXES=[];MD_TOWNS.forEach(function(a,i){
   var q=proj(a[0],a[1]);if(q.x<-u||q.x>W+u||q.y<-u||q.y>H+u||repairClear(q.x,q.y)||!scenicLand(q.x,q.y))return;
@@ -87,7 +102,7 @@ function marylandDetails(g){
    var x=q.x+v[0]*u,y=q.y+v[1]*u;
    /* Supporting cottages sit beside the roadway rather than over its center. */
    var center=storyRoadOffset(x,y-scale*.4,scale*.62),site={x:center.x,y:center.y+scale*.4};
-   if(scenicLand(site.x,site.y)&&!repairClear(site.x,site.y)&&!repairClear(site.x,site.y-scale*.5)){var box=drawArt(g,j===1&&i<2?'city':'story-cottage',site.x,site.y,scale*(j===1?1.15:.9),1);if(box)MD_TOWNBOXES.push(box);}
+   if(scenicLand(site.x,site.y)&&!repairClear(site.x,site.y)&&!repairClear(site.x,site.y-scale*.5)){var box=drawArt(g,j===1&&i===0?'city':'story-cottage',site.x,site.y,scale*(j===1?1.15:.9),1);if(box)MD_TOWNBOXES.push(box);}
   });
  });
 }
@@ -101,9 +116,95 @@ function marylandRelief(g,p,u){
  drawArt(g,'pack-rocks',x-u*.13,y+u*.19,u*.18,1);drawArt(g,'pack-bridge',x+u*.03,y+u*.25,u*.21,1);
  drawArt(g,'pack-pine',x-u*.26,y-u*.08,u*.48,1);drawArt(g,'pack-cherry',x+u*.28,y+u*.06,u*.4,1);g.restore();
 }
-function marylandHarbor(g,lat,lng,id){
- var p=proj(lat,lng),u=homeArtH(S.zoom);if(p.x<-u||p.x>W+u||p.y<-u||p.y>H+u)return;
- var site=null;for(var dx=0;dx<u;dx+=4){if(terrainAt(p.x+dx,p.y)==='water'&&terrainAt(p.x+dx+12,p.y)==='water'){site={x:p.x+dx,y:p.y};break;}}
- if(!site)return;drawArt(g,'pack-dock',site.x,site.y+u*.16,u*.25,1);
- [[.45,.1],[.76,.42]].forEach(function(a){var x=site.x+a[0]*u,y=site.y+a[1]*u;if(terrainAt(x,y)==='water')drawArt(g,'pack-boat',x,y,u*.3,1);});
+// Dry land anchors keep the waterfront stops connected to the shoreline.
+var CHESAPEAKE_STOPS=[
+ {id:'baltimore-harbor',name:'Baltimore Harbor',label:'Baltimore',lat:39.283,lng:-76.612,dx:-.18,dy:-1.68,kind:'city',note:'A little waterfront skyline at the head of the bay.'},
+ {id:'great-falls',name:'Great Falls',label:'Great Falls',lat:38.9976,lng:-77.253,dx:-.85,dy:-1.29,kind:'falls',note:'Rapids and rocky overlooks on the Potomac.'},
+ {id:'old-town-alexandria',name:'Old Town Alexandria',label:'Old Town',lat:38.8048,lng:-77.0469,dx:.18,dy:.98,kind:'row',note:'Brick row houses and a waterfront at the end of King Street.'},
+ {id:'annapolis-harbor',name:'Annapolis Harbor',label:'Annapolis',lat:38.9784,lng:-76.4922,dx:-.18,dy:.58,kind:'harbor',note:'A Chesapeake harbor with brick streets and sailboats.'}
+],CHESAPEAKE_BOXES=[];
+function chesapeakeFooting(x,y,w){
+ return scenicLand(x-w,y)&&scenicLand(x,y)&&scenicLand(x+w,y)&&
+  scenicLand(x-w,y-3)&&scenicLand(x+w,y-3);
 }
+function chesapeakeStops(g){
+ CHESAPEAKE_BOXES=[];
+ var z=S.zoom;if(z<7.22)return;
+ var u=Math.min(64,chesapeakeLandmarkH(z)),spread=1-cloudEase(9.1,10.85,z);
+ CHESAPEAKE_STOPS.forEach(function(stop){
+  var point=proj(stop.lat,stop.lng),scale=u*.58,site=null,half=scale*.64;
+  var x0=point.x+stop.dx*u*spread,y0=point.y+stop.dy*u*spread;
+  if(x0<-u||x0>W+u||y0<-u||y0>H+u)return;
+  var offsets=[[0,0],[-.26,0],[-.45,.16],[.28,.18],[-.55,.36],[.12,.55],[-.27,.63],[-.57,-.32],[.36,-.24]];
+  for(var i=0;i<offsets.length&&!site;i++){
+   var x=x0+offsets[i][0]*u,y=y0+offsets[i][1]*u;
+   var box={x:x-half,y:y-scale,w:half*2,h:scale+5};
+   if(!chesapeakeFooting(x,y,half*.9))continue;
+   if(REPAIR.boxes.concat(CHESAPEAKE_BOXES.map(function(b){return b.box;})).some(function(a){
+    return box.x<a.x+a.w+9&&box.x+box.w+9>a.x&&box.y<a.y+a.h+10&&box.y+box.h+10>a.y;
+   }))continue;
+   site={x:x,y:y,box:box};
+  }
+  if(!site)return;
+  var x=site.x,y=site.y,artBox=null;
+  g.save();
+  if(stop.kind==='falls'){
+   artBox=drawArt(g,'soft-waterfall',x,y,scale,1);
+   if(chesapeakeFooting(x-half,y-3,3))drawArt(g,'pack-pine',x-half,y-3,scale*.63,1);
+   if(chesapeakeFooting(x+half*.83,y+2,3))drawArt(g,'pack-rocks',x+half*.83,y+2,scale*.30,1);
+  }else{
+   var paving=Math.min(half-2,scale*.62);
+   g.save();marylandLandClip(g,{x:x-paving-2,y:y-6,w:2*paving+4,h:17});
+   g.fillStyle=stop.kind==='row'?'#d2a797':'#dfc59b';
+   g.beginPath();g.ellipse(x,y+2,paving,6,0,0,7);g.fill();
+   g.restore();
+   if(stop.kind==='city'){
+    artBox=drawArt(g,'city',x,y,scale*.92,1);
+   }else{
+    [-.39,.02,.43].forEach(function(offset,i){
+     var bx=x+offset*scale,by=y+(i===1?0:-3);
+     if(chesapeakeFooting(bx,by,scale*.19))
+      drawArt(g,i===1&&stop.kind==='row'?'story-post-office':'story-cottage',bx,by,scale*(i===1?.75:.51),1);
+    });
+    artBox=site.box;
+   }
+   if(chesapeakeFooting(x+half*.86,y+4,5))drawArt(g,stop.kind==='row'?'pack-cherry':'pack-bush',x+half*.86,y+4,scale*.43,1);
+   if(stop.kind!=='city')chesapeakeDock(g,point,scale);
+  }
+  g.restore();
+  if(artBox)CHESAPEAKE_BOXES.push({stop:stop,box:artBox});
+ });
+}
+function chesapeakeDock(g,p,scale){
+ if(S.zoom<7.8)return;
+ var length=Math.max(10,scale*.52);
+ for(var dx=-scale*.66;dx<=scale*1.36;dx+=2){
+  var x=p.x+dx,y=p.y+5;
+  if(!scenicLand(x-3,y)||terrainAt(x+3,y)!=='water'||terrainAt(x+length,y)!=='water')continue;
+  scenicMark(g,x-3,y-2,'#896b59',length+3,5);
+  scenicMark(g,x-3,y-3,'#e5be91',length+3,2);
+  for(var post=1;post<length;post+=6)scenicMark(g,x+post,y,'#72574d',2,5);
+  if(terrainAt(x+length*.85,y+12)==='water')drawArt(g,'pack-boat',x+length*.85,y+12,scale*.32,1);
+  break;
+ }
+}
+function chesapeakeOpenStop(id){
+ var stop=CHESAPEAKE_STOPS.find(function(place){return place.id===id;});if(!stop)return;
+ openSheet(head(stop.name,'Chesapeake & Potomac')+'<p class="note">'+esc(stop.note)+'</p>'+
+  '<div class="sheet-actions"><button class="pxbtn primary" type="button" data-act="goto" data-lat="'+stop.lat+'" data-lng="'+stop.lng+'" data-z="10.6">Zoom to place</button>'+
+  '<button class="pxbtn" type="button" data-act="close">Close</button></div>');
+}
+HOOKS.beforePins.push(function(){
+ if(S.mode!=='map')return;
+ CHESAPEAKE_BOXES.forEach(function(item){
+  var b=item.box;
+  addHit({x:b.x-5,y:b.y-8,w:b.w+10,h:b.h+14},{kind:'chesapeake-stop',id:item.stop.id});
+  if(S.zoom>=7.9){
+   var x=b.x+b.w*.5;
+   var y=b.y-5,after=b.y+b.h+16;
+   var labelBeds=[[x,y],[x,after],[x+21,y],[x-28,y],[x-25,after],[x-6,after+16]];
+   labelBeds.some(function(a){return a[0]>48&&a[0]<W-48&&mapPlaceLabel(item.stop.label,a[0],a[1],13);});
+  }
+  labelBoxes.push(b);
+ });
+});

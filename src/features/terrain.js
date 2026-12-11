@@ -174,7 +174,7 @@ function cloudImportantAreas(){
   var p=l[0]==='dc'?repairPoint('dc'):proj(l[2],l[3]),h=LAKE_CITY_ART[l[0]]?90:homeArtH(S.zoom);
   areas.push({x:p.x-h*.75,y:p.y-h,w:h*1.5,h:h});
  });
- areas=areas.concat(nycFootprints(),MD_TOWNBOXES,FLORIDA_LAYOUT.map(function(b){
+ areas=areas.concat(nycFootprints(),MD_TOWNBOXES,CHESAPEAKE_BOXES.map(function(p){return p.box;}),FLORIDA_BEACH_BOXES,FLORIDA_LAYOUT.map(function(b){
   var margin=b.c[0]==='miami'?34:10;
   return{x:b.x-margin,y:b.y-margin,w:b.w+2*margin,h:b.h+2*margin};
  }));
@@ -224,6 +224,7 @@ function drawSkyClouds(z,target){
     var tropical=cloudEase(23.95,24.65,lat)*(1-cloudEase(30.25,31.1,lat))*
       cloudEase(-86.5,-84.9,lng)*(1-cloudEase(-79.9,-79.25,lng));
     cloud.alpha*=1-tropical*cloudEase(5.2,7.2,z)*.83;
+    cloud.alpha*=1-marylandWeight(lat,lng)*cloudEase(6.9,8.1,z)*.57;
     list.push(cloud);
    }
   });
