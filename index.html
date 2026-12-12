@@ -2104,9 +2104,10 @@ var hitboxes = [];
 function addHit(box, item) { if (box) hitboxes.push({ b: box, item: item }); }
 
 var labelBoxes = [];
-function labelFree(b) {
+function labelFree(b, ownPin) {
   for (var i = 0; i < labelBoxes.length; i++) {
     var o = labelBoxes[i];
+    if(ownPin && o.memoryId===ownPin)continue;
     if (b.x < o.x + o.w + 3 && b.x + b.w + 3 > o.x && b.y < o.y + o.h + 2 && b.y + b.h + 2 > o.y) return false;
   }
   return true;
@@ -2153,6 +2154,13 @@ function drawMapOverlays() {
   hitboxes = [];
   labelBoxes = [];
   var z = S.zoom, i, p;
+  // Hold space for towns and memories before any lower-priority captions.
+  CHESAPEAKE_BOXES.forEach(function(t){labelBoxes.push(t.box);});
+  S.memories.forEach(function(m){
+    var pt=proj(m.lat,m.lng),r=memHeartScale(z)*4;
+    if(pt.x>=0&&pt.x<=W&&pt.y>=0&&pt.y<=H&&isRevealed(m.lat,m.lng,1.06))
+      labelBoxes.push({x:pt.x-r,y:pt.y-r,w:r*2,h:r*2,memoryId:m.id});
+  });
   repairReserveLabels();
   nycReserveLabels();
 
@@ -2495,7 +2503,37 @@ function drawMemoryMarkers(inScene){
     if(pn>1){var a=pi/pn*6.2832-1.5708,r=memHeartScale(z)*(pn>6?7:5);p={x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r};}   /* hearts on the same spot fan out a little */
     if(p.x<-40||p.y<-50||p.x>W+40||p.y>H+30)return;
     /* a tiny heart for every memory; a small polaroid only when you are zoomed right in */
-    var b=(z>=12.2?polaroidPin(m,p,z):null)||drawMiniHeart(p.x,p.y,memHeartScale(z),PAL.miniHeart);
+    // Keep the true anchor. Drop the heart just below a building's doorway.
+    if(!inScene&&z>=9){
+      var lift=SP.miniHeart.length*memHeartScale(z),bottom=p.y;
+      hitboxes.forEach(function(hit){
+        var a=hit.b;
+        if(hit.item.kind!=='landmark'&&hit.item.kind!=='home'&&hit.item.kind!=='poi')return;
+        if(p.x>=a.x-4&&p.x<=a.x+a.w+4&&p.y>=a.y&&p.y-lift<=a.y+a.h)
+          bottom=Math.max(bottom,a.y+a.h+lift+3);
+      });
+      if(bottom>p.y){
+        var slots=[[0,bottom-p.y],[-27,-22],[27,-22],[-43,-26],[-33,19],[33,19],[0,-49]];
+        slots.some(function(d){
+          var x=p.x+d[0],y=p.y+d[1],w=lift*.65;
+          if(Math.abs(d[1])>50||y>H-6||y-lift<64||x<w||x>W-w)return false;
+          if(hitboxes.some(function(hit){
+            var a=hit.b;
+            return a.x<x+w&&a.x+a.w>x-w&&a.y<y&&a.y+a.h>y-lift;
+          }))return false;
+          if(d[0]&&!labelFree({x:x-w,y:y-lift,w:w*2,h:lift},m.id))return false;
+          ctx.save();ctx.strokeStyle='#98596b';ctx.lineWidth=1.5;
+          ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(x,y-lift*.5);ctx.stroke();ctx.restore();
+          p={x:x,y:y};return true;
+        });
+      }
+    }
+    var frame={x:p.x-46,y:p.y-117,w:92,h:101};
+    var photo=z>=12.2&&frame.x>0&&frame.x+frame.w<W&&frame.y>64&&
+      (inScene||labelFree(frame,m.id)&&!hitboxes.some(function(h){
+        var a=h.b;return a.x<frame.x+frame.w&&a.x+a.w>frame.x&&a.y<frame.y+frame.h&&a.y+a.h>frame.y;
+      }));
+    var b=(photo?polaroidPin(m,p,z):null)||drawMiniHeart(p.x,p.y,memHeartScale(z),PAL.miniHeart);
     var hw=Math.max(b.w+8,30),hh=Math.max(b.h+8,30);                     /* a finger-sized tap area around a tiny heart */
     addHit({x:b.x+b.w/2-hw/2,y:b.y+b.h/2-hh/2,w:hw,h:hh},{kind:'memory',id:m.id});
   });
@@ -3747,6 +3785,7 @@ function linkedMapView() {
   var place = location.hash.slice(1);
   if (place === 'florida') return [27.55, -81.76, 6.62];
   if (place === 'chesapeake') return CHESAPEAKE_MAP_VIEW;
+  if (place === 'nyc') return [40.72,-73.99,8.1];
   if (place === 'dc') return DC_MAP_VIEW;
   var district = FLORIDA_DISTRICT_VIEWS[place === 'keys' ? 'key-west' : place];
   return Array.isArray(district) ? district : null;
@@ -4320,7 +4359,7 @@ function nycWindowMask(name){
  g.putImageData(im,0,0);return NYC_WINDOW_MASKS[name]=c;
 }
 function nycPrepare(){
- var p=proj(40.7580,-73.9855),s=Math.max(.12,Math.min(2.1,Math.pow(2,(S.zoom-7.8)*.55)));
+ var p=proj(40.7580,-73.9855),s=Math.max(.12,Math.min(1.85,Math.pow(2,(S.zoom-7.8)*(S.zoom<7.8?.55:.30)),Math.max(1,W/334)+.44*cloudEase(9.6,12.5,S.zoom)));
  var b={x:p.x-260*s,y:p.y-330*s,w:530*s,h:650*s};
  var visible=S.mode==='map'&&b.x<W&&b.y<H&&b.x+b.w>0&&b.y+b.h>0;
  if(!visible){NYC_WORLD.visible=false;return;}
@@ -4332,13 +4371,13 @@ function nycPrepare(){
  function part(name,x,y,h,id){var a=artLoad(name),aspect=a.ok?a.img.width/a.img.height:1.6;return{name:name,x:p.x+x*s,y:p.y+y*s,h:h*s,w:h*s*aspect,id:id};}
  var parts=[part('nyc-brownstones',-94,12,62,'brownstones'),part('nyc-empire',0,-6,112,'empire'),part('nyc-east-skyline',94,-27,83,'east'),part('nyc-brooklyn-bridge',112,48,64,'bridge')];
  var liberty=proj(40.6892,-74.0445);
- NYC_WORLD={key:key,visible:true,ready:ready,anchor:p,scale:s,bounds:b,parts:parts,boxes:[],liberty:{x:liberty.x+112*s,y:liberty.y+115*s},boats:[]};
+ NYC_WORLD={key:key,visible:true,ready:ready,anchor:p,scale:s,bounds:b,parts:parts,boxes:[],liberty:{x:liberty.x+52*s,y:liberty.y+136*s},boats:[]};
  nycUpdateBoxes();
 }
 function nycUpdateBoxes(){
  var n=NYC_WORLD,s=n.scale;if(!n.visible)return;
- n.boxes=n.parts.map(function(p){return{x:p.x-p.w/2,y:p.y-p.h,w:p.w,h:p.h,id:p.id};});
- n.boxes.push({x:n.liberty.x-34*s,y:n.liberty.y-75*s,w:68*s,h:93*s,id:'liberty'});
+ n.boxes=n.parts.filter(function(p){return !p.hidden;}).map(function(p){return{x:p.x-p.w/2,y:p.y-p.h,w:p.w,h:p.h,id:p.id};});
+ if(n.islandVisible)n.boxes.push({x:n.liberty.x-34*s,y:n.liberty.y-75*s,w:68*s,h:93*s,id:'liberty'});
 }
 function nycFootprints(){return NYC_WORLD.visible&&NYC_WORLD.ready?NYC_WORLD.boxes:[];}
 function nycAvoid(x,y,pad){return nycFootprints().some(function(b){return x>b.x-pad&&x<b.x+b.w+pad&&y>b.y-pad&&y<b.y+b.h+pad;});}
@@ -4356,16 +4395,17 @@ function nycWaterSite(target,radius,s){
  var best=null,score=1e9;
  for(var dy=-radius;dy<=radius;dy+=8*s)for(var dx=-radius;dx<=radius;dx+=8*s){
   var x=target.x+dx,y=target.y+dy;
+  if(NYC_WORLD.parts[3]&&!NYC_WORLD.parts[3].hidden&&Math.abs(x-NYC_WORLD.parts[3].x)<NYC_WORLD.parts[3].w/2+26*s&&Math.abs(y-NYC_WORLD.parts[3].y)<84*s)continue;
   if(terrainAt(x,y)!=='water'||terrainAt(x-22*s,y)!=='water'||terrainAt(x+22*s,y)!=='water')continue;
   var d=dx*dx+dy*dy;if(d<score){score=d;best={x:x,y:y};}
  }
  return best;
 }
 function nycGround(g){
- var n=NYC_WORLD,s=n.scale,step=10*s,land=[];
+ var n=NYC_WORLD,s=n.scale,step=5*s,land=[];
  /* Low-contrast meadow and coastal shallows. Only tint existing geography;
     nothing paints a new coastline, rectangular terrain image or water plate. */
- for(var ly=-320;ly<320;ly+=10)for(var lx=-250;lx<270;lx+=10){
+ for(var ly=-320;ly<320;ly+=5)for(var lx=-250;lx<270;lx+=5){
   var p=nycPoint(lx,ly);if(!nycOnScreen(p.x,p.y,step))continue;
   var edge=Math.min(1,Math.max(0,(1-Math.max(Math.abs(lx)/260,Math.abs(ly)/330))*5));
   var landHere=terrainAt(p.x,p.y)==='land',r=terHash(lx,ly,831),patch=terNoise(lx/95,ly/110);
@@ -4374,7 +4414,7 @@ function nycGround(g){
   }else if(terrainAt(p.x,p.y)==='water'){
    var shore=terrainAt(p.x-18*s,p.y)==='land'||terrainAt(p.x,p.y-18*s)==='land';
    g.fillStyle=shore?'rgba(72,180,195,'+edge*.40+')':'rgba(24,107,168,'+edge*.28+')';g.fillRect(p.x,p.y,step+1,step+1);
-   if(r<.12){g.fillStyle='rgba(208,239,227,.45)';g.fillRect(p.x,p.y,6*s,1.5*s);}
+   if(r<.035){g.fillStyle='rgba(208,239,227,.45)';g.fillRect(p.x,p.y,6*s,1.5*s);}
   }
  }
  g.save();g.beginPath();land.forEach(function(p){g.rect(p.x,p.y,step+1,step+1);});g.clip();
@@ -4387,9 +4427,9 @@ function nycGround(g){
  land.forEach(function(p){
   var east=terrainAt(p.x+step,p.y)==='water',south=terrainAt(p.x,p.y+step)==='water';if(!east&&!south)return;
   var x=p.x+(east?step:0),y=p.y+(south?step:0);
-  var depth=(10+Math.max(0,Math.min(1,(p.y-n.anchor.y)/(240*s)))*6)*s;
-  scenicMark(g,x,y,'#736078',7*s,depth);scenicMark(g,x,y,'#b18a8c',3*s,depth-2*s);scenicMark(g,x,y-2*s,'#ead29a',7*s,3*s);
-  if(terrainAt(x+8*s,y+depth)==='water')scenicMark(g,x+8*s,y+depth,'#c0ece6',6*s,2*s);
+  var depth=4*s;
+  scenicMark(g,x,y,'#749997',5*s,depth);scenicMark(g,x,y,'#e6bb91',3*s,depth-2*s);scenicMark(g,x,y-2*s,'#ead29a',7*s,3*s);
+  if(terrainAt(x+6*s,y+depth)==='water')scenicMark(g,x+8*s,y+depth,'#c0ece6',6*s,2*s);
  });
 }
 function nycGardens(g){
@@ -4441,19 +4481,28 @@ function nycIsland(g){
 }
 function drawNYCScenery(g){
  var n=NYC_WORLD;if(!n.visible||!n.ready)return;
- var island=nycWaterSite(n.liberty,80*n.scale,n.scale);if(island)n.liberty=island;nycUpdateBoxes();
+ // Centre the bridge over a channel with dry approaches on both banks.
+ var span=n.parts[3],s=n.scale,best=Infinity,site=null;
+ for(var dy=84;dy<=205;dy+=5)for(var dx=-130;dx<=180;dx+=6){
+  var q=nycPoint(dx,dy),r=span.w*.46,cost=Math.hypot(dx-99,dy-56);
+  if(cost>=best||terrainAt(q.x,q.y)!=='water'||!scenicLand(q.x-r,q.y)||!scenicLand(q.x+r,q.y))continue;
+  best=cost;site=q;
+ }
+ span.hidden=!site;
+ if(site){span.x=site.x;span.y=site.y;}
+ var island=nycWaterSite(n.liberty,108*n.scale,n.scale);n.islandVisible=!!island;if(island)n.liberty=island;nycUpdateBoxes();
  /* Below the DMV scale, smoothly simplify supporting terrain, not the city.
     Avoid oversized garden trails spreading into neighboring regions afar. */
  g.save();g.globalAlpha=cloudEase(5.8,7.2,S.zoom);nycGround(g);nycGardens(g);g.restore();
- n.parts.slice().sort(function(a,b){return a.y-b.y;}).forEach(function(p){
+ n.parts.filter(function(p){return !p.hidden;}).sort(function(a,b){return a.y-b.y;}).forEach(function(p){
   g.save();g.globalAlpha=.18;g.fillStyle='#4c4257';g.beginPath();g.ellipse(p.x,p.y,p.w*.45,6*n.scale,0,0,7);g.fill();g.restore();
   /* The prepared components already have clean alpha: draw their shared PNGs
      directly, avoiding a separate resized canvas for every pinch-zoom frame. */
   var sprite=artLoad(p.name);g.save();g.imageSmoothingEnabled=false;g.drawImage(sprite.img,Math.round(p.x-p.w/2),Math.round(p.y-p.h),p.w,p.h);g.restore();
  });
  var bridge=n.parts[3];g.save();g.globalAlpha=.35;
- [-.24,.30].forEach(function(offset){for(var i=0;i<7;i++){var x=bridge.x+bridge.w*offset+(i%2?1:-1)*n.scale,y=bridge.y+(i*7+8)*n.scale;if(terrainAt(x,y)==='water')scenicMark(g,x,y,i%2?'#f0ce9d':'#afcede',(4+i%3)*n.scale,2*n.scale);}});g.restore();
- nycIsland(g);
+ if(!bridge.hidden)[-.24,.30].forEach(function(offset){for(var i=0;i<7;i++){var x=bridge.x+bridge.w*offset+(i%2?1:-1)*n.scale,y=bridge.y+(i*7+8)*n.scale;if(terrainAt(x,y)==='water')scenicMark(g,x,y,i%2?'#f0ce9d':'#afcede',(4+i%3)*n.scale,2*n.scale);}});g.restore();
+ if(island)nycIsland(g);
  n.boats=[];[[-30,185],[165,155],[190,-5]].forEach(function(a,i){var p=nycWaterSite(nycPoint(a[0],a[1]),55*n.scale,n.scale);if(p&&!nycAvoid(p.x,p.y,10*n.scale)){n.boats.push(p);drawArt(g,'pack-boat',p.x,p.y,(i?21:26)*n.scale,1);}});
 }
 /* Pedestrians strolling the promenade and gulls over the water: tiny pixel figures, slow and calm. */
@@ -4681,10 +4730,10 @@ function floridaPlacement(c,size){
  var scales=miami?[1,.91,.82,.73,.64,.55,.45,.33,.26]:[1,.82,.66,.50,.36,.26,.18,.12];
  for(var n=0;n<scales.length&&!result;n++){
   var h=height*scales[n],width=h*aspect;
-  var halfWidth=width*factor*(keyWest&&compact?.35:.49);
+  var halfWidth=keyWest&&compact?1:width*factor*.49;
   var left=halfWidth,right=halfWidth;
-  var back=h*factor*(miami?(compact?.32:.37-.17*regional):keyWest&&compact?.04:.11);
-  var front=h*factor*(miami?(compact?0:.20-.06*regional):keyWest&&compact?.026:.053);
+  var back=h*factor*(miami?(compact?.32:.37-.17*regional):keyWest&&compact?.003:.11);
+  var front=h*factor*(miami?(compact?0:.20-.06*regional):keyWest&&compact?.003:.053);
   var tolerance=zoom<5.7?1.1:zoom<7?2.3:4;
   var safety=keyWest?0:Math.max(1.4,tolerance*factor);
   function fits(x,y){
@@ -4906,7 +4955,11 @@ var FLORIDA_GROVES=[
  [27.25,-81.11,.17,'pink'],[27.02,-81.45,.22,'oak'],[26.74,-81.47,.21,'palm'],
  [26.62,-80.67,.18,'wet'],[26.26,-80.48,.14,'palm'],[26.052,-80.42,.094,'palm'],
  [26.09,-80.93,.104,'oak'],[26.47,-80.75,.082,'palm'],[25.96,-81.02,.14,'pink'],[25.52,-80.68,.096,'palm'],
- [25.46,-80.59,.13,'palm']
+ [25.46,-80.59,.13,'palm'],
+ [30.04,-82.93,.21,'pink'],[29.65,-82.08,.19,'oak'],[29.27,-81.93,.16,'pink'],
+ [28.89,-81.78,.18,'palm'],[28.63,-82.42,.15,'oak'],[28.15,-81.48,.13,'pink'],
+ [27.72,-81.53,.16,'palm'],[27.41,-80.65,.11,'pink'],[26.89,-81.83,.13,'oak'],
+ [26.52,-80.28,.09,'palm'],[25.59,-80.47,.08,'palm']
 ];
 var FLORIDA_PROPS=[
  [25.66,-80.10,'fl-prop-yacht',26,'water'],[25.84,-80.11,'fl-prop-sailboat',22,'water'],
@@ -5070,11 +5123,11 @@ function floridaPlanting(g){
  FLORIDA_GROVES.forEach(function(a,i){
   var center=proj(a[0],a[1]),r=Math.abs(proj(a[0],a[1]+a[2]).x-center.x);
   if(r<4||center.x+r<0||center.x-r>W||center.y+r<0||center.y-r>H)return;
-  var count=Math.min(z>8?15:7,Math.ceil(r/2.8));
+  var count=Math.min(7+Math.round(8*cloudEase(7,9,z)),Math.ceil(r/2.8));
   for(var j=0;j<count;j++){
    var theta=terHash(i,j,148)*Math.PI*2,d=Math.sqrt(terHash(i,j,149))*r;
    var x=center.x+Math.cos(theta)*d,y=center.y+Math.sin(theta)*d*.79;
-   var roll=terHash(i,j,150),h=Math.round(Math.min(44,Math.max(9,homeArtH(z)*(.17+roll*.29))));
+   var roll=terHash(i,j,150),h=Math.round(Math.min(44,Math.max(10,homeArtH(z)*(.22+roll*.32))));
    if(terrainAt(x,y)!=='land'||terrainAt(x+4,y+4)!=='land'||floridaAvoid(x,y,h*.42))continue;
    if(FLORIDA_ROUTE_POINTS.some(function(p){return Math.abs(p.x-x)<7&&Math.abs(p.y-y)<7;}))continue;
    var art='pack-oak';
@@ -5384,6 +5437,11 @@ function floridaGroundProp(g,name,x,y,h){
 function floridaSprite(g,b){
  if(b.c[0]==='key-west'&&b.compact){
   var x=Math.round(b.p.x),y=Math.round(b.p.y),w=b.w,h=b.h;
+  // Give the tiny island a visible beach at the same scale as its beacon.
+  ['#78c7be','#ffe3ad','#a7bf68'].forEach(function(color,i){
+   g.fillStyle=color;g.beginPath();g.ellipse(x,y+1-i,w*(1-.18*i),w*(.41-.09*i),-.14,0,7);g.fill();
+  });
+  drawArt(g,'fl-nature-palm-bent',x-w*.54,y,w*1.15,DPR);
   g.fillStyle='#968379';g.fillRect(x-w*.5,y-2,w,2);
   g.fillStyle='#9a5e6e';g.fillRect(x-w*.29,y-h*.74,w*.57,h*.65);
   g.fillStyle='#f5d7b3';g.fillRect(x-w*.32,y-h*.6,w*.63,h*.24);
@@ -5604,10 +5662,30 @@ function floridaWorldLandmark(lm){
 /* ---- world/dc-gardens.js ---- */
 /* An authored civic garden around the existing DC display anchor.
    Decorative only: all map coordinates, memories and city actions are intact. */
+function drawMallWalk(g){
+ var t=cloudEase(11.35,12.25,S.zoom);if(!t)return;
+ var west=proj(38.8893,-77.0502),east=proj(38.8895,-77.0353);
+ if(east.x<-50||west.x>W+50||west.y<-80||west.y>H+80)return;
+ var left=west.x+14,right=east.x-14,w=right-left,y=Math.round(west.y);
+ if(w<9)return;
+ g.save();g.globalAlpha*=t;
+ var h=Math.min(14,4+w*.055);
+ g.fillStyle='#ebd6a8';g.fillRect(left-2,y-h/2-2,w+4,h+4);
+ g.fillStyle='#64abbf';g.fillRect(left,y-h/2,w,h);
+ g.fillStyle='#c5ece5';g.fillRect(left+2,y-h/2+1,w*.54,1);
+ for(var i=0;i<5;i++){
+  var x=left+w*(.1+i*.2);
+  if(w<65&&i%2===1)continue;
+  if(scenicLand(x,y-9))drawArt(g,i%2?'pack-oak':'pack-cherry',x,y-h/2-4,Math.min(w*.34,23),DPR);
+  if(scenicLand(x,y+10))drawArt(g,i%2?'bench':'pack-flowers',x,y+h/2+12,11,DPR);
+ }
+ g.restore();
+}
 function drawDCGardens(g){
- var p=repairPoint('dc'),u=chesapeakeLandmarkH(S.zoom);if(S.zoom>=10.4)return;          /* up close the real streets show around the monument, no lawn over them */
+ drawMallWalk(g);
+ var p=repairPoint('dc'),u=chesapeakeLandmarkH(S.zoom);if(S.zoom>=11.85)return;          /* up close the real streets show around the monument, no lawn over them */
  if(!p||p.x<-u*2||p.x>W+u*2||p.y<-u*2||p.y>H+u)return;
- g.save();g.beginPath();
+ g.save();g.globalAlpha*=1-cloudEase(10.45,11.85,S.zoom);g.beginPath();
  for(var y=p.y-u*1.5;y<p.y+u*.36;y+=5)for(var x=p.x-u*1.4;x<p.x+u*1.2;x+=5)if(terrainAt(x,y)==='land')g.rect(x,y,5,5);
  g.clip();
  g.fillStyle='#90ae67';g.beginPath();g.ellipse(p.x-u*.1,p.y-u*.35,u*1.28,u*.65,0,0,7);g.fill();
@@ -6083,6 +6161,8 @@ HOOKS.beforePins.push(function () {
     if (z < it[5]) return;
     var p = proj(it[2], it[3]); if (p.x < -40 || p.y < -50 || p.x > W + 40 || p.y > H + 30) return;
     var civic=it[5]>=11.9, airport=it[4]==='airport';
+    // Airports yield to town artwork until the two have separated.
+    if(airport&&!labelFree({x:p.x-17,y:p.y-31,w:34,h:35}))return;
     var s = airport?2:civic?Math.min(3,1.5+Math.max(0,z-12.8)*.4):poiScale(z,it[5]);
     var a = Math.min(1, (z - it[5]) / 0.5 + 0.35), b;
     if(civic&&it[0]==='whitehouse')p.x+=28*(1-cloudEase(12.5,13.35,z));

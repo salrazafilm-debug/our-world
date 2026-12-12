@@ -1602,9 +1602,10 @@ var hitboxes = [];
 function addHit(box, item) { if (box) hitboxes.push({ b: box, item: item }); }
 
 var labelBoxes = [];
-function labelFree(b) {
+function labelFree(b, ownPin) {
   for (var i = 0; i < labelBoxes.length; i++) {
     var o = labelBoxes[i];
+    if(ownPin && o.memoryId===ownPin)continue;
     if (b.x < o.x + o.w + 3 && b.x + b.w + 3 > o.x && b.y < o.y + o.h + 2 && b.y + b.h + 2 > o.y) return false;
   }
   return true;
@@ -1651,6 +1652,13 @@ function drawMapOverlays() {
   hitboxes = [];
   labelBoxes = [];
   var z = S.zoom, i, p;
+  // Hold space for towns and memories before any lower-priority captions.
+  CHESAPEAKE_BOXES.forEach(function(t){labelBoxes.push(t.box);});
+  S.memories.forEach(function(m){
+    var pt=proj(m.lat,m.lng),r=memHeartScale(z)*4;
+    if(pt.x>=0&&pt.x<=W&&pt.y>=0&&pt.y<=H&&isRevealed(m.lat,m.lng,1.06))
+      labelBoxes.push({x:pt.x-r,y:pt.y-r,w:r*2,h:r*2,memoryId:m.id});
+  });
   repairReserveLabels();
   nycReserveLabels();
 
@@ -1993,7 +2001,37 @@ function drawMemoryMarkers(inScene){
     if(pn>1){var a=pi/pn*6.2832-1.5708,r=memHeartScale(z)*(pn>6?7:5);p={x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r};}   /* hearts on the same spot fan out a little */
     if(p.x<-40||p.y<-50||p.x>W+40||p.y>H+30)return;
     /* a tiny heart for every memory; a small polaroid only when you are zoomed right in */
-    var b=(z>=12.2?polaroidPin(m,p,z):null)||drawMiniHeart(p.x,p.y,memHeartScale(z),PAL.miniHeart);
+    // Keep the true anchor. Drop the heart just below a building's doorway.
+    if(!inScene&&z>=9){
+      var lift=SP.miniHeart.length*memHeartScale(z),bottom=p.y;
+      hitboxes.forEach(function(hit){
+        var a=hit.b;
+        if(hit.item.kind!=='landmark'&&hit.item.kind!=='home'&&hit.item.kind!=='poi')return;
+        if(p.x>=a.x-4&&p.x<=a.x+a.w+4&&p.y>=a.y&&p.y-lift<=a.y+a.h)
+          bottom=Math.max(bottom,a.y+a.h+lift+3);
+      });
+      if(bottom>p.y){
+        var slots=[[0,bottom-p.y],[-27,-22],[27,-22],[-43,-26],[-33,19],[33,19],[0,-49]];
+        slots.some(function(d){
+          var x=p.x+d[0],y=p.y+d[1],w=lift*.65;
+          if(Math.abs(d[1])>50||y>H-6||y-lift<64||x<w||x>W-w)return false;
+          if(hitboxes.some(function(hit){
+            var a=hit.b;
+            return a.x<x+w&&a.x+a.w>x-w&&a.y<y&&a.y+a.h>y-lift;
+          }))return false;
+          if(d[0]&&!labelFree({x:x-w,y:y-lift,w:w*2,h:lift},m.id))return false;
+          ctx.save();ctx.strokeStyle='#98596b';ctx.lineWidth=1.5;
+          ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(x,y-lift*.5);ctx.stroke();ctx.restore();
+          p={x:x,y:y};return true;
+        });
+      }
+    }
+    var frame={x:p.x-46,y:p.y-117,w:92,h:101};
+    var photo=z>=12.2&&frame.x>0&&frame.x+frame.w<W&&frame.y>64&&
+      (inScene||labelFree(frame,m.id)&&!hitboxes.some(function(h){
+        var a=h.b;return a.x<frame.x+frame.w&&a.x+a.w>frame.x&&a.y<frame.y+frame.h&&a.y+a.h>frame.y;
+      }));
+    var b=(photo?polaroidPin(m,p,z):null)||drawMiniHeart(p.x,p.y,memHeartScale(z),PAL.miniHeart);
     var hw=Math.max(b.w+8,30),hh=Math.max(b.h+8,30);                     /* a finger-sized tap area around a tiny heart */
     addHit({x:b.x+b.w/2-hw/2,y:b.y+b.h/2-hh/2,w:hw,h:hh},{kind:'memory',id:m.id});
   });
@@ -3245,6 +3283,7 @@ function linkedMapView() {
   var place = location.hash.slice(1);
   if (place === 'florida') return [27.55, -81.76, 6.62];
   if (place === 'chesapeake') return CHESAPEAKE_MAP_VIEW;
+  if (place === 'nyc') return [40.72,-73.99,8.1];
   if (place === 'dc') return DC_MAP_VIEW;
   var district = FLORIDA_DISTRICT_VIEWS[place === 'keys' ? 'key-west' : place];
   return Array.isArray(district) ? district : null;

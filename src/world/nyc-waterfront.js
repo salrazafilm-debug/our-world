@@ -17,7 +17,7 @@ function nycWindowMask(name){
  g.putImageData(im,0,0);return NYC_WINDOW_MASKS[name]=c;
 }
 function nycPrepare(){
- var p=proj(40.7580,-73.9855),s=Math.max(.12,Math.min(2.1,Math.pow(2,(S.zoom-7.8)*.55)));
+ var p=proj(40.7580,-73.9855),s=Math.max(.12,Math.min(1.85,Math.pow(2,(S.zoom-7.8)*(S.zoom<7.8?.55:.30)),Math.max(1,W/334)+.44*cloudEase(9.6,12.5,S.zoom)));
  var b={x:p.x-260*s,y:p.y-330*s,w:530*s,h:650*s};
  var visible=S.mode==='map'&&b.x<W&&b.y<H&&b.x+b.w>0&&b.y+b.h>0;
  if(!visible){NYC_WORLD.visible=false;return;}
@@ -29,13 +29,13 @@ function nycPrepare(){
  function part(name,x,y,h,id){var a=artLoad(name),aspect=a.ok?a.img.width/a.img.height:1.6;return{name:name,x:p.x+x*s,y:p.y+y*s,h:h*s,w:h*s*aspect,id:id};}
  var parts=[part('nyc-brownstones',-94,12,62,'brownstones'),part('nyc-empire',0,-6,112,'empire'),part('nyc-east-skyline',94,-27,83,'east'),part('nyc-brooklyn-bridge',112,48,64,'bridge')];
  var liberty=proj(40.6892,-74.0445);
- NYC_WORLD={key:key,visible:true,ready:ready,anchor:p,scale:s,bounds:b,parts:parts,boxes:[],liberty:{x:liberty.x+112*s,y:liberty.y+115*s},boats:[]};
+ NYC_WORLD={key:key,visible:true,ready:ready,anchor:p,scale:s,bounds:b,parts:parts,boxes:[],liberty:{x:liberty.x+52*s,y:liberty.y+136*s},boats:[]};
  nycUpdateBoxes();
 }
 function nycUpdateBoxes(){
  var n=NYC_WORLD,s=n.scale;if(!n.visible)return;
- n.boxes=n.parts.map(function(p){return{x:p.x-p.w/2,y:p.y-p.h,w:p.w,h:p.h,id:p.id};});
- n.boxes.push({x:n.liberty.x-34*s,y:n.liberty.y-75*s,w:68*s,h:93*s,id:'liberty'});
+ n.boxes=n.parts.filter(function(p){return !p.hidden;}).map(function(p){return{x:p.x-p.w/2,y:p.y-p.h,w:p.w,h:p.h,id:p.id};});
+ if(n.islandVisible)n.boxes.push({x:n.liberty.x-34*s,y:n.liberty.y-75*s,w:68*s,h:93*s,id:'liberty'});
 }
 function nycFootprints(){return NYC_WORLD.visible&&NYC_WORLD.ready?NYC_WORLD.boxes:[];}
 function nycAvoid(x,y,pad){return nycFootprints().some(function(b){return x>b.x-pad&&x<b.x+b.w+pad&&y>b.y-pad&&y<b.y+b.h+pad;});}
@@ -53,16 +53,17 @@ function nycWaterSite(target,radius,s){
  var best=null,score=1e9;
  for(var dy=-radius;dy<=radius;dy+=8*s)for(var dx=-radius;dx<=radius;dx+=8*s){
   var x=target.x+dx,y=target.y+dy;
+  if(NYC_WORLD.parts[3]&&!NYC_WORLD.parts[3].hidden&&Math.abs(x-NYC_WORLD.parts[3].x)<NYC_WORLD.parts[3].w/2+26*s&&Math.abs(y-NYC_WORLD.parts[3].y)<84*s)continue;
   if(terrainAt(x,y)!=='water'||terrainAt(x-22*s,y)!=='water'||terrainAt(x+22*s,y)!=='water')continue;
   var d=dx*dx+dy*dy;if(d<score){score=d;best={x:x,y:y};}
  }
  return best;
 }
 function nycGround(g){
- var n=NYC_WORLD,s=n.scale,step=10*s,land=[];
+ var n=NYC_WORLD,s=n.scale,step=5*s,land=[];
  /* Low-contrast meadow and coastal shallows. Only tint existing geography;
     nothing paints a new coastline, rectangular terrain image or water plate. */
- for(var ly=-320;ly<320;ly+=10)for(var lx=-250;lx<270;lx+=10){
+ for(var ly=-320;ly<320;ly+=5)for(var lx=-250;lx<270;lx+=5){
   var p=nycPoint(lx,ly);if(!nycOnScreen(p.x,p.y,step))continue;
   var edge=Math.min(1,Math.max(0,(1-Math.max(Math.abs(lx)/260,Math.abs(ly)/330))*5));
   var landHere=terrainAt(p.x,p.y)==='land',r=terHash(lx,ly,831),patch=terNoise(lx/95,ly/110);
@@ -71,7 +72,7 @@ function nycGround(g){
   }else if(terrainAt(p.x,p.y)==='water'){
    var shore=terrainAt(p.x-18*s,p.y)==='land'||terrainAt(p.x,p.y-18*s)==='land';
    g.fillStyle=shore?'rgba(72,180,195,'+edge*.40+')':'rgba(24,107,168,'+edge*.28+')';g.fillRect(p.x,p.y,step+1,step+1);
-   if(r<.12){g.fillStyle='rgba(208,239,227,.45)';g.fillRect(p.x,p.y,6*s,1.5*s);}
+   if(r<.035){g.fillStyle='rgba(208,239,227,.45)';g.fillRect(p.x,p.y,6*s,1.5*s);}
   }
  }
  g.save();g.beginPath();land.forEach(function(p){g.rect(p.x,p.y,step+1,step+1);});g.clip();
@@ -84,9 +85,9 @@ function nycGround(g){
  land.forEach(function(p){
   var east=terrainAt(p.x+step,p.y)==='water',south=terrainAt(p.x,p.y+step)==='water';if(!east&&!south)return;
   var x=p.x+(east?step:0),y=p.y+(south?step:0);
-  var depth=(10+Math.max(0,Math.min(1,(p.y-n.anchor.y)/(240*s)))*6)*s;
-  scenicMark(g,x,y,'#736078',7*s,depth);scenicMark(g,x,y,'#b18a8c',3*s,depth-2*s);scenicMark(g,x,y-2*s,'#ead29a',7*s,3*s);
-  if(terrainAt(x+8*s,y+depth)==='water')scenicMark(g,x+8*s,y+depth,'#c0ece6',6*s,2*s);
+  var depth=4*s;
+  scenicMark(g,x,y,'#749997',5*s,depth);scenicMark(g,x,y,'#e6bb91',3*s,depth-2*s);scenicMark(g,x,y-2*s,'#ead29a',7*s,3*s);
+  if(terrainAt(x+6*s,y+depth)==='water')scenicMark(g,x+8*s,y+depth,'#c0ece6',6*s,2*s);
  });
 }
 function nycGardens(g){
@@ -138,19 +139,28 @@ function nycIsland(g){
 }
 function drawNYCScenery(g){
  var n=NYC_WORLD;if(!n.visible||!n.ready)return;
- var island=nycWaterSite(n.liberty,80*n.scale,n.scale);if(island)n.liberty=island;nycUpdateBoxes();
+ // Centre the bridge over a channel with dry approaches on both banks.
+ var span=n.parts[3],s=n.scale,best=Infinity,site=null;
+ for(var dy=84;dy<=205;dy+=5)for(var dx=-130;dx<=180;dx+=6){
+  var q=nycPoint(dx,dy),r=span.w*.46,cost=Math.hypot(dx-99,dy-56);
+  if(cost>=best||terrainAt(q.x,q.y)!=='water'||!scenicLand(q.x-r,q.y)||!scenicLand(q.x+r,q.y))continue;
+  best=cost;site=q;
+ }
+ span.hidden=!site;
+ if(site){span.x=site.x;span.y=site.y;}
+ var island=nycWaterSite(n.liberty,108*n.scale,n.scale);n.islandVisible=!!island;if(island)n.liberty=island;nycUpdateBoxes();
  /* Below the DMV scale, smoothly simplify supporting terrain, not the city.
     Avoid oversized garden trails spreading into neighboring regions afar. */
  g.save();g.globalAlpha=cloudEase(5.8,7.2,S.zoom);nycGround(g);nycGardens(g);g.restore();
- n.parts.slice().sort(function(a,b){return a.y-b.y;}).forEach(function(p){
+ n.parts.filter(function(p){return !p.hidden;}).sort(function(a,b){return a.y-b.y;}).forEach(function(p){
   g.save();g.globalAlpha=.18;g.fillStyle='#4c4257';g.beginPath();g.ellipse(p.x,p.y,p.w*.45,6*n.scale,0,0,7);g.fill();g.restore();
   /* The prepared components already have clean alpha: draw their shared PNGs
      directly, avoiding a separate resized canvas for every pinch-zoom frame. */
   var sprite=artLoad(p.name);g.save();g.imageSmoothingEnabled=false;g.drawImage(sprite.img,Math.round(p.x-p.w/2),Math.round(p.y-p.h),p.w,p.h);g.restore();
  });
  var bridge=n.parts[3];g.save();g.globalAlpha=.35;
- [-.24,.30].forEach(function(offset){for(var i=0;i<7;i++){var x=bridge.x+bridge.w*offset+(i%2?1:-1)*n.scale,y=bridge.y+(i*7+8)*n.scale;if(terrainAt(x,y)==='water')scenicMark(g,x,y,i%2?'#f0ce9d':'#afcede',(4+i%3)*n.scale,2*n.scale);}});g.restore();
- nycIsland(g);
+ if(!bridge.hidden)[-.24,.30].forEach(function(offset){for(var i=0;i<7;i++){var x=bridge.x+bridge.w*offset+(i%2?1:-1)*n.scale,y=bridge.y+(i*7+8)*n.scale;if(terrainAt(x,y)==='water')scenicMark(g,x,y,i%2?'#f0ce9d':'#afcede',(4+i%3)*n.scale,2*n.scale);}});g.restore();
+ if(island)nycIsland(g);
  n.boats=[];[[-30,185],[165,155],[190,-5]].forEach(function(a,i){var p=nycWaterSite(nycPoint(a[0],a[1]),55*n.scale,n.scale);if(p&&!nycAvoid(p.x,p.y,10*n.scale)){n.boats.push(p);drawArt(g,'pack-boat',p.x,p.y,(i?21:26)*n.scale,1);}});
 }
 /* Pedestrians strolling the promenade and gulls over the water: tiny pixel figures, slow and calm. */

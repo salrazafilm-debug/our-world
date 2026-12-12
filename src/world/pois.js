@@ -128,6 +128,8 @@ HOOKS.beforePins.push(function () {
     if (z < it[5]) return;
     var p = proj(it[2], it[3]); if (p.x < -40 || p.y < -50 || p.x > W + 40 || p.y > H + 30) return;
     var civic=it[5]>=11.9, airport=it[4]==='airport';
+    // Airports yield to town artwork until the two have separated.
+    if(airport&&!labelFree({x:p.x-17,y:p.y-31,w:34,h:35}))return;
     var s = airport?2:civic?Math.min(3,1.5+Math.max(0,z-12.8)*.4):poiScale(z,it[5]);
     var a = Math.min(1, (z - it[5]) / 0.5 + 0.35), b;
     if(civic&&it[0]==='whitehouse')p.x+=28*(1-cloudEase(12.5,13.35,z));

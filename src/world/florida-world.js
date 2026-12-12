@@ -171,10 +171,10 @@ function floridaPlacement(c,size){
  var scales=miami?[1,.91,.82,.73,.64,.55,.45,.33,.26]:[1,.82,.66,.50,.36,.26,.18,.12];
  for(var n=0;n<scales.length&&!result;n++){
   var h=height*scales[n],width=h*aspect;
-  var halfWidth=width*factor*(keyWest&&compact?.35:.49);
+  var halfWidth=keyWest&&compact?1:width*factor*.49;
   var left=halfWidth,right=halfWidth;
-  var back=h*factor*(miami?(compact?.32:.37-.17*regional):keyWest&&compact?.04:.11);
-  var front=h*factor*(miami?(compact?0:.20-.06*regional):keyWest&&compact?.026:.053);
+  var back=h*factor*(miami?(compact?.32:.37-.17*regional):keyWest&&compact?.003:.11);
+  var front=h*factor*(miami?(compact?0:.20-.06*regional):keyWest&&compact?.003:.053);
   var tolerance=zoom<5.7?1.1:zoom<7?2.3:4;
   var safety=keyWest?0:Math.max(1.4,tolerance*factor);
   function fits(x,y){
@@ -396,7 +396,11 @@ var FLORIDA_GROVES=[
  [27.25,-81.11,.17,'pink'],[27.02,-81.45,.22,'oak'],[26.74,-81.47,.21,'palm'],
  [26.62,-80.67,.18,'wet'],[26.26,-80.48,.14,'palm'],[26.052,-80.42,.094,'palm'],
  [26.09,-80.93,.104,'oak'],[26.47,-80.75,.082,'palm'],[25.96,-81.02,.14,'pink'],[25.52,-80.68,.096,'palm'],
- [25.46,-80.59,.13,'palm']
+ [25.46,-80.59,.13,'palm'],
+ [30.04,-82.93,.21,'pink'],[29.65,-82.08,.19,'oak'],[29.27,-81.93,.16,'pink'],
+ [28.89,-81.78,.18,'palm'],[28.63,-82.42,.15,'oak'],[28.15,-81.48,.13,'pink'],
+ [27.72,-81.53,.16,'palm'],[27.41,-80.65,.11,'pink'],[26.89,-81.83,.13,'oak'],
+ [26.52,-80.28,.09,'palm'],[25.59,-80.47,.08,'palm']
 ];
 var FLORIDA_PROPS=[
  [25.66,-80.10,'fl-prop-yacht',26,'water'],[25.84,-80.11,'fl-prop-sailboat',22,'water'],
@@ -560,11 +564,11 @@ function floridaPlanting(g){
  FLORIDA_GROVES.forEach(function(a,i){
   var center=proj(a[0],a[1]),r=Math.abs(proj(a[0],a[1]+a[2]).x-center.x);
   if(r<4||center.x+r<0||center.x-r>W||center.y+r<0||center.y-r>H)return;
-  var count=Math.min(z>8?15:7,Math.ceil(r/2.8));
+  var count=Math.min(7+Math.round(8*cloudEase(7,9,z)),Math.ceil(r/2.8));
   for(var j=0;j<count;j++){
    var theta=terHash(i,j,148)*Math.PI*2,d=Math.sqrt(terHash(i,j,149))*r;
    var x=center.x+Math.cos(theta)*d,y=center.y+Math.sin(theta)*d*.79;
-   var roll=terHash(i,j,150),h=Math.round(Math.min(44,Math.max(9,homeArtH(z)*(.17+roll*.29))));
+   var roll=terHash(i,j,150),h=Math.round(Math.min(44,Math.max(10,homeArtH(z)*(.22+roll*.32))));
    if(terrainAt(x,y)!=='land'||terrainAt(x+4,y+4)!=='land'||floridaAvoid(x,y,h*.42))continue;
    if(FLORIDA_ROUTE_POINTS.some(function(p){return Math.abs(p.x-x)<7&&Math.abs(p.y-y)<7;}))continue;
    var art='pack-oak';
@@ -874,6 +878,11 @@ function floridaGroundProp(g,name,x,y,h){
 function floridaSprite(g,b){
  if(b.c[0]==='key-west'&&b.compact){
   var x=Math.round(b.p.x),y=Math.round(b.p.y),w=b.w,h=b.h;
+  // Give the tiny island a visible beach at the same scale as its beacon.
+  ['#78c7be','#ffe3ad','#a7bf68'].forEach(function(color,i){
+   g.fillStyle=color;g.beginPath();g.ellipse(x,y+1-i,w*(1-.18*i),w*(.41-.09*i),-.14,0,7);g.fill();
+  });
+  drawArt(g,'fl-nature-palm-bent',x-w*.54,y,w*1.15,DPR);
   g.fillStyle='#968379';g.fillRect(x-w*.5,y-2,w,2);
   g.fillStyle='#9a5e6e';g.fillRect(x-w*.29,y-h*.74,w*.57,h*.65);
   g.fillStyle='#f5d7b3';g.fillRect(x-w*.32,y-h*.6,w*.63,h*.24);

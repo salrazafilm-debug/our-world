@@ -1,9 +1,29 @@
 /* An authored civic garden around the existing DC display anchor.
    Decorative only: all map coordinates, memories and city actions are intact. */
+function drawMallWalk(g){
+ var t=cloudEase(11.35,12.25,S.zoom);if(!t)return;
+ var west=proj(38.8893,-77.0502),east=proj(38.8895,-77.0353);
+ if(east.x<-50||west.x>W+50||west.y<-80||west.y>H+80)return;
+ var left=west.x+14,right=east.x-14,w=right-left,y=Math.round(west.y);
+ if(w<9)return;
+ g.save();g.globalAlpha*=t;
+ var h=Math.min(14,4+w*.055);
+ g.fillStyle='#ebd6a8';g.fillRect(left-2,y-h/2-2,w+4,h+4);
+ g.fillStyle='#64abbf';g.fillRect(left,y-h/2,w,h);
+ g.fillStyle='#c5ece5';g.fillRect(left+2,y-h/2+1,w*.54,1);
+ for(var i=0;i<5;i++){
+  var x=left+w*(.1+i*.2);
+  if(w<65&&i%2===1)continue;
+  if(scenicLand(x,y-9))drawArt(g,i%2?'pack-oak':'pack-cherry',x,y-h/2-4,Math.min(w*.34,23),DPR);
+  if(scenicLand(x,y+10))drawArt(g,i%2?'bench':'pack-flowers',x,y+h/2+12,11,DPR);
+ }
+ g.restore();
+}
 function drawDCGardens(g){
- var p=repairPoint('dc'),u=chesapeakeLandmarkH(S.zoom);if(S.zoom>=10.4)return;          /* up close the real streets show around the monument, no lawn over them */
+ drawMallWalk(g);
+ var p=repairPoint('dc'),u=chesapeakeLandmarkH(S.zoom);if(S.zoom>=11.85)return;          /* up close the real streets show around the monument, no lawn over them */
  if(!p||p.x<-u*2||p.x>W+u*2||p.y<-u*2||p.y>H+u)return;
- g.save();g.beginPath();
+ g.save();g.globalAlpha*=1-cloudEase(10.45,11.85,S.zoom);g.beginPath();
  for(var y=p.y-u*1.5;y<p.y+u*.36;y+=5)for(var x=p.x-u*1.4;x<p.x+u*1.2;x+=5)if(terrainAt(x,y)==='land')g.rect(x,y,5,5);
  g.clip();
  g.fillStyle='#90ae67';g.beginPath();g.ellipse(p.x-u*.1,p.y-u*.35,u*1.28,u*.65,0,0,7);g.fill();
