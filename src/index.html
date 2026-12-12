@@ -2011,7 +2011,7 @@ function drawMemoryMarkers(inScene){
           bottom=Math.max(bottom,a.y+a.h+lift+3);
       });
       if(bottom>p.y){
-        var slots=[[0,bottom-p.y],[-27,-22],[27,-22],[-43,-26],[-33,19],[33,19],[0,-49]];
+        var slots=[[0,bottom-p.y],[-27,-22],[27,-22],[-56,-30],[-33,19],[33,19],[0,-49]];
         slots.some(function(d){
           var x=p.x+d[0],y=p.y+d[1],w=lift*.65;
           if(Math.abs(d[1])>50||y>H-6||y-lift<64||x<w||x>W-w)return false;
