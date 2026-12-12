@@ -65,12 +65,13 @@ var MD_GROVES=[[39.35,-77.25,.22],[39.22,-76.83,.18],[39.48,-76.45,.18],[39.16,-
 var MD_TOWNS=[[39.74,-75.55,'Wilmington'],[38.75,-76.55,'Calvert']],MD_TOWNBOXES=[];
 function marylandForest(lat,lng){var v=0;MD_GROVES.forEach(function(a){var dx=(lng-a[1])*.78,dy=lat-a[0],d=Math.hypot(dx,dy)/(a[2]*1.65);v=Math.max(v,1-cloudEase(.35,1,d));});return v;}
 function marylandVegetation(g){
- var z=S.zoom;if(z<5.8)return;var tl=unproj(-70,-70),br=unproj(W+70,H+70),u=homeArtH(z),items=[];
+ var z=S.zoom;if(z<5.8)return;var parks=knownParkAreas(),tl=unproj(-70,-70),br=unproj(W+70,H+70),u=homeArtH(z),items=[];
  var layers=[{cell:.032,a:1},{cell:.008,a:cloudEase(8.5,10.8,z)}];
  layers.forEach(function(l,lv){if(l.a<.01)return;var cell=l.cell,loY=Math.floor(Math.max(37.4,br.lat)/cell),hiY=Math.ceil(Math.min(40.2,tl.lat)/cell),loX=Math.floor(Math.max(-78.3,tl.lng)/cell),hiX=Math.ceil(Math.min(-74.9,br.lng)/cell);
   for(var iy=loY;iy<=hiY;iy++)for(var ix=loX;ix<=hiX;ix++){
    var lat=(iy+.12+terHash(ix,iy,141)*.76)*cell,lng=(ix+.12+terHash(ix,iy,142)*.76)*cell,weight=marylandWeight(lat,lng),rate=scenicCellWeight(ix,iy,cell,z,lv?19:12);if(weight<.2||rate<.01)continue;
    var p=proj(lat,lng),r=terHash(ix,iy,143),forest=marylandForest(lat,lng),grain=terNoise(lng*32,lat*32),h=u*(.28+terHash(ix,iy,144)*.24);
+   if(parks.some(function(b){return p.x>b.x&&p.x<b.x+b.w&&p.y>b.y&&p.y<b.y+b.h;}))continue;
    if(p.x<-45||p.x>W+45||p.y<-20||p.y>H+60||!scenicLand(p.x,p.y)||scenicAvoid(p.x,p.y,u*.34)||marylandPathNear(p.x,p.y,h*.32+5)||storyRoadNear(p.x,p.y,h*.32+5)||MD_TOWNS.some(function(a){var q=proj(a[0],a[1]);return Math.hypot(p.x-q.x,p.y-q.y)<u*.85;}))continue;
    var a=l.a*rate*weight;
    if(r<forest*.78+(grain>.55?.1:.02))items.push({x:p.x,y:p.y,h:h,a:a,art:terHash(ix,iy,145)<(.18+(1-forest)*.22)?'pack-cherry':r<.3?'pack-pine-tall':'pack-pine'});
@@ -208,3 +209,53 @@ HOOKS.beforePins.push(function(){
   labelBoxes.push(b);
  });
 });
+
+function knownParkAreas(){
+ if(S.zoom<10.6||!TER.on)return [];
+ return PARKS.filter(function(a){
+  return ['Quiet Waters Park','Sandy Point State Park','Rock Creek Park'].indexOf(a[0])>=0&&isRevealed(a[1],a[2]);
+ }).map(function(a){
+  var p=proj(a[1],a[2]);
+  return {x:p.x-58,y:p.y-57,w:116,h:88};
+ });
+}
+// Upgrade only the named, already-revealed icons in the existing PARKS list.
+// Keep the original marker if roads, memories or an occupied shore leave no room.
+function drawKnownPark(park,p,z){
+ var name=park[0],creek=name==='Rock Creek Park',beach=name==='Sandy Point State Park';
+ if(!creek&&!beach&&name!=='Quiet Waters Park')return false;
+ if(!TER.on||z<10.6)return false;
+ var u=.48+.58*cloudEase(10.6,12.7,z),x=p.x,y=p.y;
+ // Coastal marker coordinates can fall just outside the simplified shoreline.
+ function fits(cx,cy){return [-34,0,34].every(function(dx){
+  return scenicLand(cx+dx*u,cy)&&scenicLand(cx+dx*u,cy+10*u)&&scenicLand(cx+dx*u,cy-11*u);
+ });}
+ if(!fits(x,y)){
+  var offsets=[[-17,0],[-33,0],[-45,-10],[-60,7],[-64,27],[20,0],[38,-4]];
+  var dry=offsets.find(function(d){return fits(x+d[0]*u,y+d[1]*u);});
+  if(!dry)return !scenicLand(x,y);
+  x+=dry[0]*u;y+=dry[1]*u;
+ }
+ var box={x:x-44*u,y:y-44*u,w:88*u,h:64*u};
+ if(!labelFree(box))return !scenicLand(p.x,p.y);
+
+ var g=ctx;
+ function art(id,dx,dy,h){drawArt(g,id,x+dx*u,y+dy*u,h*u,DPR);}
+ g.save();g.translate(x,y);g.scale(u,u);
+ g.fillStyle=beach?'#ecd59c':'#9bbc6d';g.beginPath();g.ellipse(0,0,39,16,-.08,0,7);g.fill();
+ g.lineCap='round';g.strokeStyle='#eed2a3';g.lineWidth=4;
+ g.beginPath();g.moveTo(-34,5);g.bezierCurveTo(-9,-10,15,15,34,2);g.stroke();
+ if(creek){
+  g.beginPath();g.moveTo(6,-12);g.bezierCurveTo(-16,-6,16,6,-9,12);
+  g.lineWidth=8;g.strokeStyle='#78c8c4';g.stroke();g.lineWidth=5;g.strokeStyle='#378fb9';g.stroke();
+ }else if(!beach){
+  g.fillStyle='#5ab6c3';g.beginPath();g.ellipse(-13,0,15,8,-.16,0,7);g.fill();
+ }
+ g.restore();
+ art('pack-oak',-26,-3,25);art('pack-cherry',24,0,31);
+ art('pack-pine',-16,-8,29);art(creek?'pack-bridge':'bench',1,8,creek?16:12);
+ art('pack-flowers',-24,12,10);art('pack-bush',29,10,12);art('pack-flowers',20,13,9);
+ labelBoxes.push(box);
+ if(z>11.45&&x>62&&x<W-62)mapPlaceLabel(name,x,box.y-5,13);
+ return true;
+}

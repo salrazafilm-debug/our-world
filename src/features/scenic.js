@@ -141,7 +141,7 @@ function scenicGround(g) {
    r=(texture.data[k]*ta+r*alpha*(1-ta))/a;gr=(texture.data[k+1]*ta+gr*alpha*(1-ta))/a;b=(texture.data[k+2]*ta+b*alpha*(1-ta))/a;alpha=a;
   }
   var i=((y/step)*cols+x/step)*4;pixels[i]=r;pixels[i+1]=gr;pixels[i+2]=b;pixels[i+3]=alpha*255;
-  var band=(shade*12)%1;if(z>9.5&&band<.025&&broad>.58)details.push({x:x,y:y});
+  var band=(shade*12)%1;if(z>9.5&&band<.025&&broad>.58&&!(NYC_WORLD.visible&&NYC_WORLD.ready&&Math.abs(lat-40.735)<.16&&Math.abs(lng+73.99)<.21))details.push({x:x,y:y});
  }
  raster.g.putImageData(raster.image,0,0);
  g.save();g.imageSmoothingEnabled=false;g.drawImage(raster.cv,0,0,cols,rows,0,0,cols*step,rows*step);g.restore();
@@ -208,6 +208,7 @@ function scenicVegetation(g,tl,br,cell,alpha,spacing,fine) {
     var regionalWeight=1-Math.max(marylandWeight(lat,lng),tropical);if(regionalWeight<.005)continue;
     weight*=regionalWeight;g.globalAlpha=alpha*weight;
     if (p.x < -45 || p.x > W+45 || p.y < -45 || p.y > H+45) continue;
+    if(nycCityCore(p.x,p.y))continue;
     var land = scenicLand(p.x,p.y), meadow = grove(lat,lng);
     if (!land) {
       if (r < .23) { scenicMark(g,p.x,p.y,'#d7f3f2',8,2); scenicMark(g,p.x+4,p.y+4,'#8ad7ee',5,2); }

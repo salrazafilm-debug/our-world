@@ -174,7 +174,7 @@ function cloudImportantAreas(){
   var p=l[0]==='dc'?repairPoint('dc'):proj(l[2],l[3]),h=LAKE_CITY_ART[l[0]]?90:homeArtH(S.zoom);
   areas.push({x:p.x-h*.75,y:p.y-h,w:h*1.5,h:h});
  });
- areas=areas.concat(nycFootprints(),MD_TOWNBOXES,CHESAPEAKE_BOXES.map(function(p){return p.box;}),FLORIDA_BEACH_BOXES,FLORIDA_LAYOUT.map(function(b){
+ areas=areas.concat(knownParkAreas(),nycFootprints(),MD_TOWNBOXES,CHESAPEAKE_BOXES.map(function(p){return p.box;}),FLORIDA_BEACH_BOXES,FLORIDA_LAYOUT.map(function(b){
   var margin=b.c[0]==='miami'?34:10;
   return{x:b.x-margin,y:b.y-margin,w:b.w+2*margin,h:b.h+2*margin};
  }));

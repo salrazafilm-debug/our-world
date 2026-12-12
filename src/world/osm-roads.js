@@ -231,6 +231,7 @@ HOOKS.afterOverlays.push(function () {
   if (!OSMR.ready || S.mode !== 'map' || S.zoom < 11.0 || typeof CARTOON_CLOUDS === 'undefined') return;
   var z = S.zoom, alpha = cloudEase(11.0, 11.8, z), size = Math.min(190, 100 + (z - 11) * 28);
   if (alpha < 0.02) return;
+  var parks=knownParkAreas();
   for (var id in OSMR.areas) {
     if(id==='dc')continue;
     var A = OSMR.areas[id], B = A.crop || A.bbox; if (!B) continue;
@@ -244,7 +245,9 @@ HOOKS.afterOverlays.push(function () {
         if (x < -size || x > W + size || y < -size || y > H + size) continue;
         if (terrainAt(Math.max(1, Math.min(W - 1, x)), Math.max(1, Math.min(H - 1, y))) === 'water') continue;      /* the open bay needs no cover */
         var h = terHash(Math.round(x / step + i), side, 913), c = CARTOON_CLOUDS[Math.floor(h * CARTOON_CLOUDS.length) % CARTOON_CLOUDS.length];
-        ctx.save(); ctx.globalAlpha = alpha * (0.82 + h * 0.18);
+        var clearance=cloudRoom({x:x,y:y,w:size*2.8,h:size},parks);
+        if(clearance<.02)continue;
+        ctx.save(); ctx.globalAlpha = clearance * alpha * (0.82 + h * 0.18);
         var ch = size * (0.6 + h * 0.4); drawArt(ctx, c, x + (h - 0.5) * step * 0.3, y + ch * 0.5, ch, DPR, true);
         ctx.restore();
       }
