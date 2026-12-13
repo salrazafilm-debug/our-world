@@ -758,9 +758,10 @@ function miamiGardenPool(g,x,y,r){
 function miamiWaterfront(g,b,props){
  var p=b.p, s=b.h/76;
  if(S.zoom<6.4)return;
- var mark=proj(b.c[2],-80.33);
+ var mark=proj(25.64,-80.37);
  var points=[{x:p.x-51*s,y:p.y+14*s},{x:p.x-18*s,y:p.y+18*s},{x:p.x+22*s,y:p.y+19*s},
-             {x:p.x+51*s,y:p.y+12*s},{x:mark.x-5,y:mark.y+3}];
+             {x:p.x+42*s,y:p.y+15*s},{x:p.x+53*s,y:p.y+16*s},
+             {x:mark.x-9*s,y:mark.y-3*s},{x:mark.x,y:mark.y}];
  var samples=floridaSpline(points), t=Math.max(3,5*s);
  if(!props){
   miamiPlaza(g,b);
@@ -768,6 +769,16 @@ function miamiWaterfront(g,b,props){
   floridaTrace(g,samples,false);g.strokeStyle='#a78670';g.lineWidth=t+3;g.stroke();
   g.strokeStyle='#e0bc95';g.lineWidth=t;g.stroke();
   g.restore();
+  if(S.zoom>7.6&&floridaFooting(mark.x,mark.y,7)){
+   plantedCircle(g,mark,Math.min(10,5*s));
+   for(var side=-1;side<=1;side+=2){
+    var gx=mark.x-10*s,gy=mark.y-3*s+side*6*s;
+    if(floridaFooting(gx,gy,5)){
+     storyLamp(g,gx,gy,9*s);
+     floridaGroundProp(g,'pack-flowers',gx-3*s,gy+2*s,5*s);
+    }
+   }
+  }
   miamiDock(g);
   return;
  }
@@ -835,13 +846,21 @@ function miamiBeach(g){
  floridaTrace(g,walk,false);
  if(z>=9.9)townDrive('coast',walk,2);
  if(entry){
-  g.moveTo(entry.left+1,approach.y);
-  g.lineTo(entry.left+(entry.right-entry.left)*oceanDriveFraction(25.781),approach.y+1);
+  var gateX=entry.left+(entry.right-entry.left)*oceanDriveFraction(25.781);
+  g.moveTo(entry.left-1,approach.y);
+  g.bezierCurveTo(entry.left+10,approach.y,gateX-12,approach.y+2,gateX,approach.y);
  }
  g.strokeStyle='#ac806d';g.lineWidth=walkW+2;g.stroke();
  g.strokeStyle='#e5b99a';g.lineWidth=walkW;g.stroke();
  g.strokeStyle='#f8d4ad';g.lineWidth=Math.max(1,walkW*.29);g.stroke();
  g.restore();
+ if(entry&&z>10.2){
+  var radius=Math.min(12,walkW*1.6);
+  plantedCircle(g,{x:gateX,y:approach.y+1},radius);
+  [-1,1].forEach(function(side){
+   storyLamp(g,entry.left+5,approach.y+side*(walkW+3),walkW*1.85);
+  });
+ }
  var scale=Math.min(3.2,Math.pow(2,(z-10.75)*(z<10.75?1:.72)));
  if(z>=10.2){
   floridaPier(g,25.813,-80.124,-80.04,Math.min(74,31*scale),true);
@@ -929,7 +948,7 @@ function miamiBeach(g){
   }
   var asset=artLoad(item.art);if(!asset.ok)return;
   var ratio=asset.img.width/asset.img.height,drive=oceanDriveFraction(item.lat);
-  var x=shore.left+width*item.f,avenue=shore.left+width*drive;
+  var x=shore.left+width*item.f;
   var maxWidth=Math.min(item.f-.055,drive-item.f-.032)*width*2;
   // Cap roof height by the previous lot so silhouettes stay distinct
   // during a pinch. The spire gets the extra space north of its entrance.
@@ -946,7 +965,12 @@ function miamiBeach(g){
    var dx=w*(i<2?-.4+.102*i:.21+(i-2)*.10);
    floridaGroundProp(g,i%2?'pack-flowers':'pack-bush',x+dx,y+2.6*scale,(i%2?6:8)*scale);
   }
-  nycRoad(g,[{x:x,y:y},{x:x+3*scale,y:y+5*scale},{x:avenue-6*scale,y:y+(garden?9:2)*scale},{x:avenue,y:y+3*scale}],scale*.45,false);
+  // End each walk at the actual curb sample, even on the narrow bends.
+  var curb=null;
+  walk.forEach(function(q){if(q&&(!curb||Math.abs(q.y-y-4*scale)<Math.abs(curb.y-y-4*scale)))curb=q;});
+  if(curb&&Math.abs(curb.y-y)<9*scale){
+   nycRoad(g,[{x:x,y:y},{x:x+3*scale,y:y+5*scale},{x:curb.x-6*scale,y:y+(garden?9:3)*scale},{x:curb.x-walkW*.39,y:curb.y}],scale*.42,false);
+  }
   if(item.art==='garden-crown'&&width>90)miamiGardenPool(g,x-w*.65,y-4*scale,9*scale);
   if(item.art==='garden-coral'&&width>100){
    var pool=x+w*.61;

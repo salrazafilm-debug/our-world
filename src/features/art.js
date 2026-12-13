@@ -81,6 +81,9 @@ function drawArt(g, name, x, y, h, res) {
   g.save(); g.imageSmoothingEnabled = asset.soft;
   if(asset.soft)g.imageSmoothingQuality='high';
   g.drawImage(c, Math.round(x - w / 2), Math.round(y - hh + pad), w, hh);
+  if(g===scenicCtx&&S.zoom>=6.2&&hh>=11&&g.globalAlpha>.6&&
+    /^(garden-|pack-(pine|oak|cherry)|fl-nature-palm|story-cottage|soft-ridge)/.test(name))
+   townOccluders.push({c:c,x:Math.round(x-w/2),y:Math.round(y-hh+pad),w:w,h:hh});
   g.restore();
   return { x: x - w / 2, y: y - hh, w: w, h: hh };
 }

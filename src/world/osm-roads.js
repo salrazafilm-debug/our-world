@@ -95,7 +95,9 @@ function osmRoadNearXY(x, y, rpx) {
 }
 
 /* ---------- drawing ---------- */
+var civicCurbs=[];
 function drawOsmRoads(g) {
+  civicCurbs=[];
   osmEnsure();
   if (!OSMR.ready || S.zoom < OSM_STYLE[0].z0) return;
   var z = S.zoom, sc = osmWidthScale(z), a = unproj(-30, -30), b = unproj(W + 30, H + 30);
@@ -138,6 +140,8 @@ function drawOsmRoads(g) {
           if (last && ok) {
             var dx = p.x - last.x, dy = p.y - last.y, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 14)), good = true;
             if (!rd.b) for (var k = 1; k < n; k++) if (!dry(last.x + dx * k / n, last.y + dy * k / n)) { good = false; break; }
+            if(good&&civic&&!rd.b&&z>11.6&&rd.fade*alpha>.52&&c>0&&c<=3)
+              civicCurbs.push({a:last,b:p,w:w});
             if(drive){
               if(!good||!drive.length||drive[drive.length-1]!==last)drive.push(null);
               if(good){

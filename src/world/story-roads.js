@@ -48,6 +48,12 @@ function drawStoryRoadsRaw(g){
   if(!STORY_ROADS[route[0]])return;
   var coords=route[1];
   if(route[0]==='US-50 / Bay Bridge')coords=[[38.90,-77.02],[38.92,-76.92],[38.96,-76.73],[38.98,-76.61],[38.995,-76.515],[39.003,-76.500],[39.005,-76.445],[38.977,-76.333],[38.98,-76.16],[38.86,-76.10],[38.77,-76.08],[38.57,-76.07],[38.44,-75.83]];
+  if(route[0]==='US-50 / Bay Bridge'&&z>=7.3&&z<10.1){
+   // The curved village street replaces the western segment at town scale.
+   var gate=marylandPoints().e;
+   var q=unproj(gate.x,gate.y);
+   coords=[[q.lat,q.lng]].concat(coords.slice(6));
+  }
   if(route[0]==='I-66')coords=[[38.893,-77.049],[38.890,-77.066],[38.88,-77.11],[38.86,-77.30],[38.79,-77.52]];
   var points=coords.map(function(a){return proj(a[0],a[1]);}),samples=[];
   for(var i=1;i<points.length;i++)samples=samples.concat(storyRoadSamples(points[i-1],points[i],i));

@@ -63,6 +63,30 @@ function civicBase(g,p){
   storyLamp(g,p.x+side*w*.82,p.y+3*s,11*s);
  });
 }
+// Lay a path from the steps to a painted street in front of the building.
+// Project onto each candidate segment and stop at the near curb.
+function civicWalk(g,lot,s){
+ var x=lot.x,y=lot.y,limit=39*s,best=limit,gate;
+ if(!scenicLand(x,y)||x<-55||x>W+55||y<-48||y>H+35)return;
+ civicCurbs.forEach(function(road){
+  var a=road.a,b=road.b,dx=b.x-a.x,dy=b.y-a.y;
+  var t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1)));
+  var vx=a.x+t*dx-x,vy=a.y+t*dy-y,d=Math.hypot(vx,vy);
+  if(vy<8*s||Math.abs(vx)>vy*.85||d>=best)return;
+  var f=1-road.w*.42/d;
+  for(var k=0;k<=4;k++)if(!chesapeakeFooting(x+vx*f*k/4,y+vy*f*k/4,3*s))return;
+  best=d;gate={x:x+vx*f,y:y+vy*f};
+ });
+ if(!gate)return;
+ var wide=lot.id==='capitol'||lot.id==='whitehouse';
+ nycRoad(g,[lot,{x:x,y:y+best*.4},{x:gate.x,y:gate.y-4*s},gate],s*(wide?1.26:.79),false);
+ if(best>17*s){
+  [-1,1].forEach(function(side){
+   var px=gate.x+side*(wide?8:6)*s,py=gate.y-4*s;
+   if(chesapeakeFooting(px,py,2*s))storyLamp(g,px,py,10*s);
+  });
+ }
+}
 function mallDistrict(g){
  var z=S.zoom;if(z<11.3)return;
  var focus=proj(38.89,-77.03),s=mallSize(),r=kmToPx(6);
@@ -80,6 +104,7 @@ function mallDistrict(g){
  var tl=unproj(-42,-42),br=unproj(W+42,H+42);
  var step=.00262,items=[],lots=new Map();
  g.save();g.globalAlpha*=cloudEase(11.3,12.45,z);
+ plots.concat(parks).forEach(function(p){if(p.id!=='needle')civicWalk(g,p,s);});
  // Static lots staggered inside street blocks. Road and river tests use
  // the same data as street rendering, even when only a block edge is visible.
  for(var i=Math.floor(Math.max(38.853,br.lat)/step);i<Math.ceil(Math.min(38.933,tl.lat)/step);i++){
@@ -87,6 +112,7 @@ function mallDistrict(g){
    var lat=step*(i+.25+.45*terHash(i,j,7)),lng=step*(j+.25+.45*terHash(i,j,19)),p=proj(lat,lng);
    var x=p.x,y=p.y,t=terHash(i,j,83);
    if(!scenicLand(x,y)||!scenicLand(x-6*s,y)||!scenicLand(x+6*s,y))continue;
+   if(y>a.y-106*s&&y<a.y+24*s&&Math.abs(x-a.x)<32*s)continue;
    if(y>a.y-22*s&&y<a.y+21*s&&x>a.x-(a.x-proj(38.8893,-77.0502).x)&&x<b.x)continue;
    if(plots.some(function(k){return Math.abs(k.x-x)<(k.id==='needle'?15*s:k.h*.83)&&y>k.y-k.h-8*s&&y<k.y+30*s;}))continue;
    if(osmRoadNearXY(x,y,-2)||parks.some(function(p){return Math.abs(x-p.x)<p.h*.76&&y>p.y-p.h-4&&y<p.y+14*s;}))continue;
@@ -94,7 +120,9 @@ function mallDistrict(g){
    var block=district&&t<.35&&lat>38.878&&scenicLand(x+10*s,y+3)&&scenicLand(x-10*s,y+3);
    if(!block&&t<.24)continue;
    var h=(block?18+t*34:13+terHash(i,j,18)*13)*s;
-   if(block&&osmRoadNearXY(x,y-h*.4,-2))block=false;
+   if(block&&(osmRoadNearXY(x,y-h*.4,-2)||osmRoadNearXY(x-h*.29,y,0)||osmRoadNearXY(x+h*.29,y,0))){
+    block=false;h*=.68;
+   }
    var occupied=false;
    for(var row=i-1;row<=i;row++)for(var col=j-1;col<=j+1;col++){
     var other=lots.get(row+','+col);

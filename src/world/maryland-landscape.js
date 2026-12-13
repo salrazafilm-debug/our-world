@@ -19,8 +19,23 @@ function marylandBay(g,s){
 }
 function marylandPoints(){return{e:homeDisplayPos('elena',S.zoom),b:homeDisplayPos('bruce',S.zoom),m:repairPoint('mail'),d:repairPoint('dc'),n:repairPoint('hb-nova')};}
 function marylandPathPoints(){var p=marylandPoints();return[['e','m'],['m','b'],['m','d'],['d','n']].map(function(l,i){var a=p[l[0]],b=p[l[1]],bow=i%2?.14:-.12;return[a,{x:(a.x+b.x)/2-(b.y-a.y)*bow,y:(a.y+b.y)/2+(b.x-a.x)*bow},b];});}
-var MD_PATHS=[];
-function marylandPathNear(x,y,margin){return MD_PATHS.some(function(p){for(var i=0;i<=20;i++){var t=i/20,u=1-t,px=u*u*p[0].x+2*u*t*p[1].x+t*t*p[2].x,py=u*u*p[0].y+2*u*t*p[1].y+t*t*p[2].y;if(Math.hypot(x-px,y-py)<margin)return true;}return false;});}
+var MD_PATHS=[],MD_LANES=[];
+function bayJunction(p,u){
+ return {x:p.m.x-1.12*u,y:p.m.y+u*.09};
+}
+// A planted turning circle at the meeting of three streets.
+function plantedCircle(g,q,r){
+ if(!chesapeakeFooting(q.x,q.y,r))return;
+ ['#80574f','#fad396','#564759','#ffc88b','#68883d'].forEach(function(color,i){
+  var radius=r*[1,.92,.81,.47,.37][i];
+  storyOval(g,q.x,q.y,radius,radius*.82,color);
+ });
+ drawArt(g,'pack-flowers',q.x,q.y+2,r*.52,DPR);
+}
+function bayLaneNear(x,y,r){
+ return MD_LANES.some(function(q){return Math.abs(x-q.x)<r&&Math.abs(y-q.y)<r;});
+}
+function marylandPathNear(x,y,margin){return bayLaneNear(x,y,margin)||MD_PATHS.some(function(p){for(var i=0;i<=20;i++){var t=i/20,u=1-t,px=u*u*p[0].x+2*u*t*p[1].x+t*t*p[2].x,py=u*u*p[0].y+2*u*t*p[1].y+t*t*p[2].y;if(Math.hypot(x-px,y-py)<margin)return true;}return false;});}
 function marylandLandClip(g,box){g.beginPath();for(var y=box.y;y<box.y+box.h;y+=5)for(var x=box.x;x<box.x+box.w;x+=5)if(scenicLand(x,y))g.rect(x,y,5,5);g.clip();}
 function marylandGrounds(g){
  var p=marylandPoints(),u=chesapeakeLandmarkH(S.zoom);
@@ -34,13 +49,24 @@ function marylandGrounds(g){
  drawOsmRoads(g);                    /* real streets, where we have them */
  g.save();g.lineCap='round';g.lineJoin='round';
 
+ MD_LANES=[];
  MD_PATHS=S.zoom>=11?[]:marylandPathPoints();
+ var junction=bayJunction(p,u);
+ if(S.zoom>=7.3&&S.zoom<10.1){
+  MD_PATHS[2][0]=junction;
+  MD_PATHS[2][1].y=junction.y+u*.25;
+ }
  MD_PATHS.forEach(function(a,index){
+  // The county road already serves the beach. Only the short approach
+  // from the post office to the northern junction needs a new surface.
+  if(index===1&&bayCourt(p.m,p.b,false,u))return;
   var steps=Math.max(4,Math.min(160,Math.ceil(Math.hypot(a[2].x-a[0].x,a[2].y-a[0].y)/3)));
   var dry=false,drive=[];
+  var boardwalkScale=Math.min(1.42,Math.pow(2,(S.zoom-10.65)*.44),(p.b.y-p.m.y-35)/186);
   g.beginPath();
   for(var i=0;i<=steps;i++){
    var t=i/steps,r=1-t,x=r*r*a[0].x+2*r*t*a[1].x+t*t*a[2].x,y=r*r*a[0].y+2*r*t*a[1].y+t*t*a[2].y;
+   if(index===1&&S.zoom>=10.48&&boardwalkScale>.46&&y>p.b.y-179*boardwalkScale+2)break;
    if(!scenicLand(x,y)){dry=false;drive.push(null);continue;}
    if(!repairClear(x,y,1))drive.push({x:x,y:y});else drive.push(null);
    if(dry)g.lineTo(x,y);else g.moveTo(x,y);
@@ -52,6 +78,11 @@ function marylandGrounds(g){
   if(S.zoom>=7.4&&S.zoom<10.35)townDrive(index===1?'beach':'bay',drive,index===1?2:1);
  });
  g.restore();
+ bayVillage(g,p,u,true);
+ if(S.zoom>=7.3&&S.zoom<10.1){
+  nycRoad(g,[junction,{x:p.m.x-u*.66,y:p.m.y+4}],u*.012,false);
+  plantedCircle(g,junction,Math.max(6,u*.129));
+ }
  ['e','b','m'].forEach(function(id){var a=p[id],rx=u*(id==='m'?.86:1.02),ry=u*.29;if(a.x<-rx||a.x>W+rx||a.y<-u||a.y>H+u)return;
   if(id==='b'&&S.zoom>=10.6)return;             /* Bruce's house stands straight on the ground among the streets, no forecourt */
   g.save();marylandLandClip(g,{x:a.x-rx-8,y:a.y-u*.35,w:rx*2+16,h:u*.85});
@@ -87,26 +118,43 @@ function marylandVegetation(g){
 function marylandLamp(g,x,y,h){storyLamp(g,x,y,h);}
 // A smaller town square at overview scale. The larger boardwalk takes
 // over as the streets separate. Keep the green inside its own dry lot.
-function bayVillage(g,p,u){
+function bayCourt(a,b,north,u){
+ var z=S.zoom;
+ if(z<7.3||z>=10.1||(!north&&z<8.52))return null;
+ var size=Math.min(u/58,Math.max(.54,(b.y-a.y)/127));
+ var x=Math.min(a.x,b.x)-(north?50:58)*size,y=a.y+(b.y-a.y)*.52;
+ return chesapeakeFooting(x,y,24*size)?{x:x,y:y,size:size}:null;
+}
+function bayVillage(g,p,u,ground){
  var z=S.zoom,alpha=cloudEase(6.58,7.7,z)*(1-cloudEase(9.55,10.25,z));
  if(!alpha||p.m.x<-260||p.m.x>W+300||p.m.y<-310||p.m.y>H+320)return;
  g.save();g.globalAlpha*=alpha;
  function court(a,b,north){
-  var size=Math.min(u/58,Math.max(.54,(b.y-a.y)/127));
-  var x=Math.min(a.x,b.x)-(north?50:58)*size,y=a.y+(b.y-a.y)*.52;
+  var plot=bayCourt(a,b,north,u);if(!plot)return;
+  var x=plot.x,y=plot.y,size=plot.size;
   function point(dx,dy){return{x:x+dx*size,y:y+dy*size};}
-  if(!chesapeakeFooting(x,y,24*size)||(!north&&z<8.52))return;
-  var road=[{x:a.x-9*size,y:a.y+12*size},point(8,-41),point(-33,-26),point(-36,5),point(-24,26),point(9,34),{x:b.x-10*size,y:b.y-7*size}];
-  g.save();marylandLandClip(g,{x:x-50*size,y:a.y-7,w:Math.max(a.x,b.x)-x+60*size,h:b.y-a.y+15});
-  nycRoad(g,road,.63*size,true);
-  if(z<9.8)avenueDrive(north?'bay':'beach',road.slice(1,-1),north?1:2);
-  nycRoad(g,[point(-32,8),point(-10,10),point(26,9),point(41,20)],size*.65,false);
-  storyOval(g,x,y+20*size,19*size,9*size,'#ffdb9d');
-  storyOval(g,x,y+20*size,16*size,7*size,'#83aa54');
-  g.restore();
+
+  if(ground){
+   var hub=bayJunction(p,u);
+   var road=north?
+    [{x:a.x-u*.6,y:a.y+5},point(10,-44),point(-26,-34),point(-37,-13),point(-36,12),point(-22,27),hub]:
+    [hub,point(-25,-36),point(-38,-15),point(-36,15),point(-15,35),{x:b.x-u*.48,y:b.y+4}];
+   var samples=streetSamples(road);
+   MD_LANES.push.apply(MD_LANES,samples);
+   g.save();marylandLandClip(g,{x:x-52*size,y:a.y-7,w:Math.max(a.x,b.x)-x+60*size,h:b.y-a.y+26});
+   nycRoad(g,road,.66*size,true);
+   if(z<9.8)townDrive(north?'bay':'beach',samples,north?1:2,function(q){
+    return Math.hypot(q.x-hub.x,q.y-hub.y)>u*.18&&q.y>a.y+.32*u&&q.y<b.y-.29*u;
+   });
+   var entry=samples.reduce(function(best,q){return Math.abs(q.y-y-10*size)<Math.abs(best.y-y-10*size)?q:best;});
+   nycRoad(g,[entry,point(-10,10),point(26,9),point(31,6)],size*.65,false);
+   storyOval(g,x,y+20*size,19*size,9*size,'#ffdb9d');
+   storyOval(g,x,y+20*size,16*size,7*size,'#83aa54');
+   g.restore();return;
+  }
   function place(name,dx,dy,h){
    var q=point(dx,dy),height=h*size;
-   if(!chesapeakeFooting(q.x,q.y,height*.52)||REPAIR.boxes.concat(CHESAPEAKE_BOXES.map(function(a){return a.box;})).some(function(box){
+   if((h<20&&bayLaneNear(q.x,q.y,height*.46+3))||!chesapeakeFooting(q.x,q.y,height*.52)||REPAIR.boxes.concat(CHESAPEAKE_BOXES.map(function(a){return a.box;})).some(function(box){
     return q.x+height*.8>box.x-2&&q.x-height*.8<box.x+box.w+2&&q.y-height<box.y+box.h+2&&q.y>box.y-2;
    }))return;
    var box=drawArt(g,name,q.x,q.y,height,DPR);
@@ -130,9 +178,9 @@ function marylandDetails(g){
  var u=chesapeakeLandmarkH(S.zoom),p=marylandPoints();
  /* Garden framing is authored per landmark, never a random building scatter. */
  ['e','m','b'].forEach(function(id){var a=p[id];if(a.x<-u*2||a.x>W+u*2||a.y<-u||a.y>H+u)return;if(id==='b'&&S.zoom>=10.6)return;
-  [-1,1].forEach(function(side){var x=a.x+side*u*(id==='m'?.77:.94),y=a.y+u*.15;if(scenicLand(x,y)){marylandLamp(g,x,y,u*.31);drawArt(g,'pack-flowers',x+side*5,y+3,u*.16,1);}});
+  [-1,1].forEach(function(side){var x=a.x+side*u*(id==='m'?.77:.94),y=a.y+u*.15;if(!bayLaneNear(x,y,9)&&scenicLand(x,y)){marylandLamp(g,x,y,u*.31);drawArt(g,'pack-flowers',x+side*5,y+3,u*.16,1);}});
   var trees=id==='e'?[[-1.02,-.75],[.95,-.65],[-1.12,.2]]:id==='b'?[[-1.12,-.4],[-1.05,.32]]:[[-.97,-.5],[-.98,.22]];
-  trees.forEach(function(v,i){var x=a.x+v[0]*u,y=a.y+v[1]*u;if(scenicLand(x,y))drawArt(g,i%2?'pack-pine':'pack-cherry',x,y,u*.43,1);});
+  trees.forEach(function(v,i){var x=a.x+v[0]*u,y=a.y+v[1]*u;if(!bayLaneNear(x,y,u*.31)&&scenicLand(x,y))drawArt(g,i%2?'pack-pine':'pack-cherry',x,y,u*.43,1);});
   if(scenicLand(a.x-u*.50,a.y+u*.23))drawArt(g,'bench',a.x-u*.50,a.y+u*.23,u*.15,1);
  });
  marylandRelief(g,p.n,u);
@@ -230,6 +278,7 @@ function bayTown(g,p,city,u,bank){
  function path(coords,size,ave){
   var points=coords.map(function(a){return pos(a[0],a[1]);});
   nycRoad(g,points,size*u,ave);
+  if(ave)MD_LANES.push.apply(MD_LANES,streetSamples(points));
   if(ave&&z>(city?10.35:9.94))avenueDrive(city?"bay":"beach",points,city?1:2);
  }
  function green(x,y,rx,ry){
@@ -257,13 +306,23 @@ function bayTown(g,p,city,u,bank){
  g.save();
  marylandLandClip(g,{x:p.x-193*u,y:p.y-(city?6:202)*u,w:303*u,h:(city?242:431)*u});
  if(city){
-  path([[-4,1],[-29,31],[-59,82],[-137,97],[-181,105],[-174,142],[-131,160],[-43,172],[25,148]],.92,true);
+  path([[0,4],[-29,31],[-59,82],[-137,97],[-181,105],[-174,142],[-131,160],[-43,172],[25,148]],.92,true);
   path([[-143,94],[-100,106],[-64,120],[-27,140],[36,139]],.9,false);
   path([[-76,87],[-116,115],[-116,160],[-105,187],[-45,199],[4,181],[32,146]],.83,false);
   path([[-57,75],[-48,26],[-80,10],[-126,16],[-148,39],[-150,76]],.77,false);
   green(-81,127,35,21);
+  plantedCircle(g,pos(22,149),9*u);
  }else{
-  var bend=Math.min(0,-52*cloudEase(10.65,11.23,z));
+  var bend=-52*cloudEase(10.65,11.23,z);
+  var inlet=MD_PATHS[1];
+  if(inlet){
+   var lo=0,hi=1;
+   for(var step=0;step<9;step++){
+    var t=(lo+hi)*.5;
+    if((1-t)*(1-t)*inlet[0].y+2*t*(1-t)*inlet[1].y+t*t*inlet[2].y<p.y-179*u)lo=t;else hi=t;
+   }
+   bend=((1-t)*(1-t)*inlet[0].x+2*t*(1-t)*inlet[1].x+t*t*inlet[2].x-p.x)/u;
+  }
   path([[bend,-179],[-50,-174],[-99,-152],[-128,-126],[-123,-97],[-78,-87],[8,-93],[34,-85]],.96,true);
   path([[-122,-99],[-128,-36],[-118,19],[-76,51],[-53,97],[-57,152],[-28,178],[36,177]],.86,true);
   path([[-108,31],[-83,9],[-48,4],[9,2],[59,11]],.84,false);
@@ -272,6 +331,7 @@ function bayTown(g,p,city,u,bank){
   path([[-60,65],[-1,72],[50,79]],.85,false);
   path([[-114,-107],[-101,-133],[-69,-128],[-24,-132],[-10,-140]],.62,false);
   green(-9,104,38,25);
+  plantedCircle(g,pos(bend,-179),8*u);
  }
  g.restore();
  if(city){
@@ -293,7 +353,7 @@ function bayTown(g,p,city,u,bank){
   [[-92,-174],[-66,-161],[-24,-101],[-111,-150],[-123,-165],[-52,-161],[-116,-139],[-116,-113],[-47,-96],[-111,-49],[-84,-42],[-98,13],[-114,58],[-85,71],[-78,112],[-35,102],[18,104],[-27,129],[4,146],[14,170],[49,194],[-20,190],[-124,-69],[-106,124]];
  details.forEach(function(a,i){
   var q=pos(a[0],a[1]);
-  if(!dry(q,5*u)||plots.some(function(b){return Math.abs(q.x-b.x)<b.w+3*u&&q.y>b.y-b.h&&q.y<b.y+14*u;}))return;
+  if(!dry(q,5*u)||bayLaneNear(q.x,q.y,9*u)||plots.some(function(b){return Math.abs(q.x-b.x)<b.w+3*u&&q.y>b.y-b.h&&q.y<b.y+14*u;}))return;
   if(i%4===0)storyLamp(g,q.x,q.y,18*u);
   else drawArt(g,i%3?'garden-oak':'garden-cherry',q.x,q.y,(18+i%5*2)*u,DPR);
   drawArt(g,'pack-flowers',q.x-5*u,q.y+2*u,9*u,DPR);
@@ -323,7 +383,7 @@ function bayTown(g,p,city,u,bank){
  // The marina is aligned to a real landing, with a walk back to the green.
  var end=bank.find(function(a){return a.j>=(city?144:123);});
  if(end&&end.x>p.x){
-  var q=pos(city?14:26,city?144:123);
+  var q=pos(city?22:26,city?149:123);
   if(dry(q,3))nycRoad(g,[q,{x:end.x-9*u,y:end.y}],.81*u,false);
  }
  return plots;

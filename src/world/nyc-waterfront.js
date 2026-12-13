@@ -237,12 +237,18 @@ function nycDistricts(g){
   var q=nycPoint(a[0],a[1]);storyOval(g,q.x,q.y,a[2]*s,a[3]*s,'#597347');
  });
  // Park Avenue, Broadway and a short loop through the west side.
- road([[-159,61],[-190,29],[-188,-69],[-172,-137],[-122,-163],[-59,-171]],.94);
- road([[149,-20],[175,-53],[168,-142],[143,-174],[105,-184]],.84);
+ road([[-160,62],[-190,29],[-188,-69],[-172,-137],[-122,-163],[-59,-171]],.94);
+ road([[150,-20],[175,-53],[168,-142],[143,-174],[105,-184]],.84);
  road([[-182,-91],[-102,-113],[-26,-126],[80,-132],[168,-141]],.67);
  road([[-188,-35],[-134,-47],[-52,-65],[166,-96]],.6);
  road([[-151,50],[-153,-6],[-139,-103],[-110,-140],[-121,-163]],.63);
  road([[156,-6],[126,-66],[121,-138],[103,-180]],.64);
+ // Taper the park approaches into matching stone gateposts.
+ [[-59,-171],[105,-184]].forEach(function(a){
+  var gate=nycPoint(a[0],a[1]);
+  storyOval(g,gate.x,gate.y,9*s,6*s,'#e5bb86');
+  lamp(a[0]-7,a[1],13);lamp(a[0]+7,a[1],13);
+ });
  // A quieter crown below the park. Leave a central notch for the nameplate.
  [['flats',-109,-120,24],['row',99,-142,23],['bakery',145,-146,24],
   ['midtown',-76,-71,61],['midtown',71,-77,57],
@@ -258,8 +264,8 @@ function nycDistricts(g){
  // Lower river neighborhoods sit on the actual banks even as the bridge moves.
  var dx=(b.x-p.x)/s,dy=(b.y-p.y)/s;
  function riverside(side){
-  var end=dx+side*70;
-  road([[end,dy-19],[end+side*14,dy-14],[end+side*31,dy+4],[end+side*52,dy+3]],.66);
+  var end=dx+side*b.w*.48/s;
+  road([[end,dy-b.h*(side<0?.26:.37)/s],[end+side*14,dy-14],[end+side*31,dy+4],[end+side*52,dy+3]],.66);
   block(side<0?'flats':'row',end+side*41,dy-6,23);
   if(side<0)block('block',end+side*68,dy-9,23);
   for(var i=0;i<4;i++){
@@ -320,7 +326,8 @@ function nycPark(g){
  function trail(list){nycRoad(g,list.map(function(a){return q(a[0],a[1]);}),s*.73,false);}
  oval(-3,1,104,49,-.12,'#91b667');oval(-24,-10,62,32,-.17,'#b7cd72');
  trail([[-70,42],[-108,21],[-100,-16],[-61,-33],[37,-44],[96,-27],[101,4],[56,33],[5,40],[-70,42]]);
- trail([[92,9],[125,16],[130,41]]);
+ trail([[92,9],[115,14],[104,24],[88,27]]);
+ trail([[-70,42],[-74,42],[-76,40]]);
  [[-93,-4,31],[-65,-26,36],[-25,-34,28],[5,-36,25],[57,-39,34],[83,-24,32],[95,-12,28]].forEach(function(a,i){
   art(i%3===0?'pack-cherry':i%3===1?'pack-oak':'pack-pine',a[0],a[1],a[2]);
  });
