@@ -84,7 +84,7 @@ function osmRoadNearXY(x, y, rpx) {
     var l = OSMR.grid.get((gy + dy) * 400000 + gx + dx); if (!l) continue;
     for (var i = 0; i < l.length; i++) {
       var s = OSMR.segs[l[i]], st = OSM_STYLE[s.k];
-      if (z < st.z0 + 0.5) continue;                       /* a street that is not drawn yet does not push trees away */
+      if (z < st.z0 + 0.5 || (rpx<0&&s.k>2)) continue;                       /* a street that is not drawn yet does not push trees away */
       var reach = (st.w * sc * 0.5 + Math.min(rpx, 2) + 1) * mpp;     /* only the road itself: trees may stand beside it and lean over it */
       var ax = (s.b - q.lng) * cosL * 111320, ay = (s.a - q.lat) * 111320, bx = (s.d - q.lng) * cosL * 111320, by = (s.c2 - q.lat) * 111320;
       var ex = bx - ax, ey = by - ay, L2 = ex * ex + ey * ey, t = L2 ? Math.max(0, Math.min(1, -(ax * ex + ay * ey) / L2)) : 0;
@@ -95,49 +95,103 @@ function osmRoadNearXY(x, y, rpx) {
 }
 
 /* ---------- drawing ---------- */
+var civicCurbs=[];
 function drawOsmRoads(g) {
+  civicCurbs=[];
   osmEnsure();
   if (!OSMR.ready || S.zoom < OSM_STYLE[0].z0) return;
   var z = S.zoom, sc = osmWidthScale(z), a = unproj(-30, -30), b = unproj(W + 30, H + 30);
   var lo = Math.min(a.lat, b.lat), hi = Math.max(a.lat, b.lat), l = Math.min(a.lng, b.lng), r = Math.max(a.lng, b.lng);
-  var by = [[], [], [], [], []];
+  var styles = [[[], [], [], [], []], [[], [], [], [], []]];
   for (var id in OSMR.areas) OSMR.areas[id].roads.forEach(function (rd) {
     var bb = rd.bb; if (bb[2] < lo || bb[0] > hi || bb[3] < l || bb[1] > r) return;
-    var st = OSM_STYLE[rd.c]; if (z < st.z0) return; by[rd.c].push(rd);
+    var st = OSM_STYLE[rd.c]; if (z < st.z0) return; styles[id==='dc'?1:0][rd.c].push(rd);
   });
   /* a point counts as dry if it, or a point a few pixels to either side, is land: the base coastline is simplified */
   function dry(x, y) { return terrainAt(x, y) === 'land' || terrainAt(x - 4, y) === 'land' || terrainAt(x + 4, y) === 'land'; }
   g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
-  for (var c = 4; c >= 0; c--) {                           /* small streets first, so bigger roads sit on top */
-    var list = by[c]; if (!list.length) continue;
-    var st = OSM_STYLE[c], alpha = cloudEase(st.z0, st.z1, z); if (alpha < 0.02) continue;
-    var w = st.w * sc, LV = [[new Path2D(), new Path2D()], [new Path2D(), new Path2D()], [new Path2D(), new Path2D()], [new Path2D(), new Path2D()]];
-    list.forEach(function (rd) {
-      if (rd.fade <= 0.05) return;
-      var lv = LV[Math.min(3, Math.floor(rd.fade * 4))], land = lv[0], span = lv[1];
-      var pts = rd.pts, last = null;
-      for (var i = 0; i < pts.length; i += 2) {
-        var p = proj(pts[i], pts[i + 1]), ok = rd.b || dry(p.x, p.y);
-        if (last && ok) {
-          var dx = p.x - last.x, dy = p.y - last.y, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 14)), good = true;
-          if (!rd.b) for (var k = 1; k < n; k++) if (!dry(last.x + dx * k / n, last.y + dy * k / n)) { good = false; break; }
-          if (good) { (rd.b ? span : land).moveTo(last.x, last.y); (rd.b ? span : land).lineTo(p.x, p.y); }
+  styles.forEach(function(by,civic){
+    for (var c = 4; c >= 0; c--) {                           /* small streets first, so bigger roads sit on top */
+      var list = by[c]; if (!list.length) continue;
+      var st = OSM_STYLE[c], alpha = cloudEase(st.z0, st.z1, z); if (alpha < 0.02) continue;
+      var w = st.w * sc * (civic ? .61 : 1), kerb=civic?1:2.2, LV = [[new Path2D(), new Path2D()], [new Path2D(), new Path2D()], [new Path2D(), new Path2D()], [new Path2D(), new Path2D()]];
+      list.forEach(function (rd) {
+        if (rd.fade <= 0.05) return;
+        var lv = LV[Math.min(3, Math.floor(rd.fade * 4))], land = lv[0], span = lv[1];
+        var pts = rd.pts, last = null;
+        var drive=civic && c<=1 && z>=11 && rd.fade>.8 ? [] : null;
+        // A surveyed bridge may end one simplified coastline pixel short.
+        // Follow its own heading only when the bank is within a short approach.
+        if(rd.b && civic && pts.length>=4){
+          [0,pts.length-2].forEach(function(idx){
+            var next=idx===0?2:idx-2,tip=proj(pts[idx],pts[idx+1]),inside=proj(pts[next],pts[next+1]);
+            if(terrainAt(tip.x,tip.y)!=='water')return;
+            var vx=tip.x-inside.x,vy=tip.y-inside.y,len=Math.hypot(vx,vy);
+            if(len<1)return;
+            for(var step=2;step<=Math.min(60,kmToPx(.36));step+=2){
+              var x=tip.x+vx*step/len,y=tip.y+vy*step/len;
+              if(!scenicLand(x,y))continue;
+              span.moveTo(tip.x,tip.y);span.lineTo(x,y);break;
+            }
+          });
         }
-        last = ok ? p : null;
+        for (var i = 0; i < pts.length; i += 2) {
+          var p = proj(pts[i], pts[i + 1]), ok = rd.b || dry(p.x, p.y);
+          if (last && ok) {
+            var dx = p.x - last.x, dy = p.y - last.y, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 14)), good = true;
+            if (!rd.b) for (var k = 1; k < n; k++) if (!dry(last.x + dx * k / n, last.y + dy * k / n)) { good = false; break; }
+            if(good&&civic&&!rd.b&&z>11.6&&rd.fade*alpha>.52&&c>0&&c<=3)
+              civicCurbs.push({a:last,b:p,w:w});
+            if(drive){
+              if(!good||!drive.length||drive[drive.length-1]!==last)drive.push(null);
+              if(good){
+                for(var j=0;j<n;j++)drive.push({x:last.x+dx*j/n,y:last.y+dy*j/n});
+                drive.push(p);
+              }
+            }
+            if (good) { (rd.b ? span : land).moveTo(last.x, last.y); (rd.b ? span : land).lineTo(p.x, p.y); }
+          }
+          last = ok ? p : null;
+        }
+        if(drive)townDrive("district",drive,1);
+      });
+      LV.forEach(function (lv, li) {
+        var land = lv[0], span = lv[1];
+        g.globalAlpha = alpha * (li + 1) / 4 * (civic?(c<=1?1:.78):1);
+        g.strokeStyle = c<=1?'#d4ac84':'#998576'; g.lineWidth = w + kerb; g.stroke(land);
+        g.strokeStyle = '#e4b878'; g.lineWidth = w + kerb+.4; g.stroke(span);          /* a bridge keeps a cool grey edge over water */
+        g.strokeStyle = c===0?'#4e465e':c===1?'#6b606a':'#998888'; g.lineWidth = w; g.stroke(land);
+        g.strokeStyle = '#5b5163'; g.lineWidth = w; g.stroke(span);
+        if (c <= 1 && w >= 4) { g.setLineDash([Math.max(4, w * 0.9), Math.max(7, w * 1.5)]); g.strokeStyle = '#fff0ce'; g.lineWidth = Math.max(0.8, w * 0.14); g.globalAlpha = alpha * 0.8 * (li + 1) / 4; g.stroke(land); g.stroke(span); g.setLineDash([]); }
+      });
+    }
+  });
+  // World-anchored road lights. A modest spacing budget keeps intersections legible.
+  if(z>11){
+   var occupied=new Set();
+   g.globalAlpha=cloudEase(11,12.6,z);
+   styles.forEach(function(group){group.slice(0,2).forEach(function(streets){
+    streets.forEach(function(rd){
+     if(rd.fade<.5)return;
+     var pts=rd.pts;
+     for(var i=2;i<pts.length;i+=2){
+      var p=proj(pts[i-2],pts[i-1]),q=proj(pts[i],pts[i+1]),dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);
+      if(!d)continue;
+      var count=Math.max(1,Math.floor(d/44));
+      for(var j=0;j<count;j++){
+       var x=p.x+dx*j/count+dy/d*5,y=p.y+dy*j/count-dx/d*5;
+       if(x<0||x>W||y<0||y>H+10)continue;
+       var cell=Math.floor((lngToWX(S.center.lng,z)-W/2+x)/33)+','+Math.floor((latToWY(S.center.lat,z)-H/2+y)/33);
+       if(occupied.has(cell)||(!rd.b&&!scenicLand(x,y)))continue;
+       occupied.add(cell);storyLamp(g,x,y,9);
+       if(rd.b)storyGlints(g,x,y+5,6,19,i);
       }
+     }
     });
-    LV.forEach(function (lv, li) {
-      var land = lv[0], span = lv[1];
-      g.globalAlpha = alpha * (li + 1) / 4;
-      g.strokeStyle = st.edge; g.lineWidth = w + 2.2; g.stroke(land);
-      g.strokeStyle = '#8c8f97'; g.lineWidth = w + 2.6; g.stroke(span);          /* a bridge keeps a cool grey edge over water */
-      g.strokeStyle = st.fill; g.lineWidth = w; g.stroke(land);
-      g.strokeStyle = '#b4bcc2'; g.lineWidth = w; g.stroke(span);
-      if (c === 0 && w >= 4.2) { g.setLineDash([Math.max(4, w * 0.9), Math.max(7, w * 1.5)]); g.strokeStyle = '#fff0ce'; g.lineWidth = Math.max(0.8, w * 0.14); g.globalAlpha = alpha * 0.8 * (li + 1) / 4; g.stroke(land); g.stroke(span); g.setLineDash([]); }
-    });
+   });});
   }
   g.restore();
-  osmHouses(g, by[4], sc);
+  osmHouses(g, styles[0][4].concat(styles[1][4]), sc);
 }
 
 /* ---------- a few tiny houses along residential streets: shows a neighbourhood, not every real house ---------- */
@@ -182,7 +236,7 @@ function osmHouses(g, streets, sc) {
   var a = cloudEase(11.4, 12.0, z), px = z < 12.6 ? 2 : (z < 14 ? 3 : 4), hw = 13 * px, hh = 11 * px, frac = Math.min(1, 0.3 + (z - 11.4) * 0.18);
   for (var id in OSMR.areas) {
     (OSMR.areas[id].houses || []).forEach(function (hs) {
-      if (hs.rank > frac || z < hs.zmin) return;
+      if (id==="dc"||hs.rank > frac || z < hs.zmin) return;
       var p = proj(hs.lat, hs.lng), x = p.x, y = p.y + hh * 0.4;
       if (x < -hw || x > W + hw || y < 0 || y > H + hh) return;
       if (terrainAt(x, y) !== 'land' || terrainAt(x - hw / 2, y) !== 'land' || terrainAt(x + hw / 2, y) !== 'land') return;
@@ -229,7 +283,9 @@ HOOKS.afterOverlays.push(function () {
   if (!OSMR.ready || S.mode !== 'map' || S.zoom < 11.0 || typeof CARTOON_CLOUDS === 'undefined') return;
   var z = S.zoom, alpha = cloudEase(11.0, 11.8, z), size = Math.min(190, 100 + (z - 11) * 28);
   if (alpha < 0.02) return;
+  var parks=knownParkAreas();
   for (var id in OSMR.areas) {
+    if(id==='dc')continue;
     var A = OSMR.areas[id], B = A.crop || A.bbox; if (!B) continue;
     var p0 = proj(B[2], B[1]), p1 = proj(B[0], B[3]);
     if (p1.x < -size || p0.x > W + size || p1.y < -size || p0.y > H + size) continue;
@@ -241,7 +297,9 @@ HOOKS.afterOverlays.push(function () {
         if (x < -size || x > W + size || y < -size || y > H + size) continue;
         if (terrainAt(Math.max(1, Math.min(W - 1, x)), Math.max(1, Math.min(H - 1, y))) === 'water') continue;      /* the open bay needs no cover */
         var h = terHash(Math.round(x / step + i), side, 913), c = CARTOON_CLOUDS[Math.floor(h * CARTOON_CLOUDS.length) % CARTOON_CLOUDS.length];
-        ctx.save(); ctx.globalAlpha = alpha * (0.82 + h * 0.18);
+        var clearance=cloudRoom({x:x,y:y,w:size*2.8,h:size},parks);
+        if(clearance<.02)continue;
+        ctx.save(); ctx.globalAlpha = clearance * alpha * (0.82 + h * 0.18);
         var ch = size * (0.6 + h * 0.4); drawArt(ctx, c, x + (h - 0.5) * step * 0.3, y + ch * 0.5, ch, DPR, true);
         ctx.restore();
       }

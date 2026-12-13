@@ -40,8 +40,8 @@ HOOKS.terrain.push(function () {
   HOMEBASE.forEach(function (h) {
     var p = repairPoint(h.id)||proj(h.lat, h.lng);
     if (p.x < -80 || p.y < -20 || p.x > W + 80 || p.y > H + 80) return;
-    var hh=homeArtH(z)*h.scale,asset=artLoad(h.art);
-    if(h.id==='hb-nova'&&asset.ok)hh=Math.min(hh,homeArtH(z)*1.55*asset.img.height/asset.img.width);
+    var hh=chesapeakeLandmarkH(z)*h.scale,asset=artLoad(h.art);
+    if(h.id==='hb-nova'&&asset.ok)hh=Math.min(hh,chesapeakeLandmarkH(z)*1.55*asset.img.height/asset.img.width);
     var b = drawArt(ctx, h.art, p.x, p.y, hh, DPR);
     if (b) { HBBOX[h.id] = b; addHit(b, { kind: 'beacon', lat: h.lat, lng: h.lng }); }
   });
@@ -56,21 +56,23 @@ function drawHeartBadge(x, y, color) {
   ctx.restore();
   drawSprite(ctx, SP.heart, { h: color, o: '#6E2549' }, x, y + 7, 2, null);
 }
-function pill(x, y, text) { if(S.zoom>9.4)tryLabel(x, y, text, { size: 13 }); }
+function pill(x, y, text) { if(S.zoom>=7.9)storyPlaque(text,x,y+12,13); }
 HOOKS.afterOverlays.push(function(){
   if(S.mode!=='map')return;
-  var p=repairPoint('mail');p={x:p.x+40,y:p.y-30};
+  var p=repairPoint('mail'),h=chesapeakeLandmarkH(S.zoom);p={x:p.x+h*.63,y:p.y-h*.48};
   if(p.x<0||p.x>W||p.y<30||p.y>H-80)return;
   drawHeartBadge(p.x,p.y,C.pink);
 });
 HOOKS.beforePins.push(function () {
-  if (S.mode !== 'map' || S.zoom > 9.8) return;
+  if (S.mode !== 'map' || S.zoom > 12.2) return;
   ['elena', 'bruce'].forEach(function (k) {
     var b = HOMEBOXES[k]; if (!b) return;
-    if (HB_LABEL[k]) pill(b.x + b.w / 2, b.y + b.h + 24, HB_LABEL[k]);
+    var label=k==='elena'?'Arnold':HB_LABEL[k];
+    if(!storyPlaque(label,b.x+b.w/2,b.y+b.h+35,12))storyPlaque(label,b.x+b.w/2,b.y-16,12);
   });
   HOMEBASE.forEach(function (h) {
     var b = HBBOX[h.id]; if (!b) return;
-    pill(b.x + b.w / 2, b.y + b.h + 24, h.name);
+    if(S.zoom>=7.8&&S.zoom<9.4)mapPlaceLabel(h.name,b.x+b.w/2,b.y+b.h+19,13);
+    else pill(b.x + b.w / 2, b.y + b.h + 24, h.name);
   });
 });

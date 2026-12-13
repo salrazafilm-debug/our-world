@@ -154,7 +154,7 @@ ACTIONS['mn-us'] = function () {
 };
 ACTIONS['mn-set'] = function () {
   subPage('Settings', '',
-    moreRow('atmos', '🌙', 'Atmosphere & sound', (AMB.tod === 'live' ? 'Real clock' : AMB.tod === 'day' ? 'Always day' : 'Always night') + (AMB.weather ? ' · weather on' : ' · weather off')) +
+    moreRow('atmos', '☀️', 'Atmosphere & sound', 'Daylight · weather ' + (AMB.weather ? 'on' : 'off')) +
     moreRow('trees-toggle', '🌳', TER.on ? 'Trees & boats: on' : 'Trees & boats: off', 'Tap to ' + (TER.on ? 'hide' : 'show')) +
     moreRow('install', '📱', 'Add to home screen', 'Opens like an app') +
     moreRow('sign-out', '🚪', 'Sign out', 'Locks this phone'));
@@ -207,10 +207,8 @@ ACTIONS['install'] = function () {
 /* ---------- atmosphere ---------- */
 function openAtmos() {
   function opt(act, v, label, on) { return '<button class="pxbtn" type="button" aria-pressed="' + (on ? 'true' : 'false') + '" data-act="' + act + '" data-v="' + v + '">' + label + '</button>'; }
-  openSheet(head('Atmosphere', 'light, weather and sound') +
-    '<p class="note">The map can follow the real clock — dusk, night and dawn — and the seasons: snow in winter, petals in spring, fireflies on summer nights, leaves in autumn.</p>' +
-    sectionTitle('Time of day') + '<div class="sheet-actions">' +
-      opt('tod', 'live', 'Live clock', AMB.tod === 'live') + opt('tod', 'day', 'Always day', AMB.tod === 'day') + opt('tod', 'night', 'Always night', AMB.tod === 'night') + '</div>' +
+  openSheet(head('Atmosphere', 'weather and sound') +
+    '<p class="note">The map stays in daylight. Seasonal weather adds snow, petals, seeds, and falling leaves.</p>' +
     sectionTitle('Weather') + '<div class="sheet-actions">' +
       opt('weather', 'on', 'On', AMB.weather) + opt('weather', 'off', 'Off', !AMB.weather) + '</div>' +
     sectionTitle('Heat trail') + '<div class="sheet-actions">' +
@@ -266,7 +264,6 @@ ACTIONS['song-envnone'] = function () { songPreviewStop(); SEL.env = []; selSave
 ACTIONS['song-ren'] = function (b) { var sg = songById(b.dataset.v); if (!sg) return; var nm = prompt('Rename song:', sg.name); if (nm && nm.trim()) songRename(b.dataset.v, nm.trim(), openSongs); };
 ACTIONS['song-prev'] = function (b) { songPreview(b.dataset.v); openSongs(); };
 ACTIONS['song-del'] = function (b) { songPreviewStop(); songRemove(b.dataset.v, openSongs); };
-ACTIONS['tod'] = function (b) { AMB.tod = b.dataset.v; try { localStorage.setItem('ow.tod', AMB.tod); } catch (e) {} openAtmos(); draw(); };
 ACTIONS['weather'] = function (b) { AMB.weather = b.dataset.v === 'on'; try { localStorage.setItem('ow.weather', AMB.weather ? 'on' : 'off'); } catch (e) {} openAtmos(); draw(); };
 ACTIONS['heat'] = function (b) { AMB.heat = b.dataset.v === 'on'; try { localStorage.setItem('ow.heat', AMB.heat ? 'on' : 'off'); } catch (e) {} openAtmos(); draw(); };
 ACTIONS['snd'] = function (b) { setSound(b.dataset.v === 'on'); openAtmos(); };

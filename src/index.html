@@ -394,6 +394,7 @@ body.locked #app, body.locked #intro, body.locked #lightbox, body.locked #quote{
 .d-tile:active{transform:translateY(5px); border-bottom-width:3px}
 .d-tile .art{flex:1; display:flex; align-items:center; justify-content:center; width:100%; min-height:0}
 .d-tile .art img{max-width:86%; max-height:110px; object-fit:contain; image-rendering:pixelated; transition:transform .15s}
+.d-tile[data-d="florida"] .art img{width:82%;height:100px;max-height:100px;object-fit:cover;object-position:68% 55%;border:4px solid var(--cream);outline:3px solid var(--wood);box-shadow:4px 4px 0 var(--wood-dk)}
 .d-tile:hover .art img{transform:translateY(-3px) rotate(-1.5deg)}
 .d-tile .lbl{width:100%; text-align:center; background:var(--cream); border:3px solid var(--berry); clip-path:var(--px-step); padding:6px 4px 7px; font-family:var(--fdisp); font-weight:600; font-size:clamp(14px,3.6vw,17px); color:var(--berry-dk); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .d-tile .badge{position:absolute; top:8px; right:8px; background:var(--berry); color:var(--cream); font-family:var(--fdisp); font-size:13px; padding:2px 8px; clip-path:var(--px-step)}
@@ -841,10 +842,9 @@ body.locked #app, body.locked #intro, body.locked #lightbox, body.locked #quote{
 /* ============================== constants ============================== */
 var C = {
   bg:'#FFF8FB', pink:'#D85A92', deep:'#9F3D6D', princess:'#F3A9C7',
-  gold:'#FFD56A', softgold:'#FFF0B2', land:'#9AD66F', landdeep:'#397E55',
-  water:'#31AFE9', waterlite:'#91DDF8', fog:'#E9D8F2', cloud:'#F9EAF7',
-  ink:'#3D2838', space:'#1F1D39',
-  landmuted:'#87C96D', landmutededge:'#579B60'
+  gold:'#FFD56A', softgold:'#FFF0B2', land:'#718f40', landdeep:'#397E55',
+  water:'#146aab', waterlite:'#91DDF8', fog:'#E9D8F2', cloud:'#F9EAF7',
+  ink:'#3D2838', space:'#1F1D39'
 };
 var HOMES = {
   bruce: { who:'bruce', name:'Bruce', label:'Chesapeake Beach', lat:38.6935, lng:-76.5333, r:24 },
@@ -898,11 +898,10 @@ var LANDMARKS = [
    1.4, 0, 1]
 ];
 
-/* The flight out west — home, then Chicago, then up the shore to Milwaukee. */
+/* The next trip from home to Miami. Saved destinations keep their own coordinates. */
 var FLIGHT = [
   [HOMES.bruce.lat, HOMES.bruce.lng],
-  [41.8781, -87.6298],
-  [43.0389, -87.9065]
+  [25.7617, -80.1918]
 ];
 
 /* Starter pins: local suggestions only. They are never written to the shared
@@ -1292,7 +1291,7 @@ function drawBase() {
   /* water: a pastel wash, then chunky wave dashes pinned to the world so they
      stay put as you pan rather than swimming about */
   var grad = g.createLinearGradient(0, 0, 0, bh);
-  grad.addColorStop(0, '#2995C7'); grad.addColorStop(0.55, '#36ACD2'); grad.addColorStop(1, '#237FB5');
+  grad.addColorStop(0, '#135999'); grad.addColorStop(0.55, '#1876ad'); grad.addColorStop(1, '#0e568d');
   g.fillStyle = grad; g.fillRect(0, 0, bw, bh);
 
   var z = S.zoom;
@@ -1311,7 +1310,7 @@ function drawBase() {
     }
   }
 
-  /* land — county polygons overlap into one silhouette; core states read brighter */
+  /* Detailed county polygons and the coarse world use the same daylight palette. */
   var i, k, j, st, ring, p;
 
   /* the rest of the planet: coarse world land sits under the detailed states so
@@ -1341,7 +1340,7 @@ function drawBase() {
     }
     g.closePath();
     g.strokeStyle = 'rgba(255,255,255,.62)'; g.lineWidth = 2.2; g.lineJoin = 'round'; g.stroke();
-    g.fillStyle = C.landmuted; g.fill();
+    g.fillStyle = C.land; g.fill();
   }
 
   g.restore();
@@ -1363,7 +1362,7 @@ function drawBase() {
 
   for (i = 0; i < GEO.states.length; i++) {
     st = GEO.states[i];
-    g.fillStyle = st.core ? C.land : C.landmuted;
+    g.fillStyle = C.land;
     for (k = 0; k < st.rings.length; k++) {
       ring = st.rings[k];
       g.beginPath();
@@ -1380,7 +1379,7 @@ function drawBase() {
     g.lineWidth = 0.4; g.lineJoin = 'round';
     for (i = 0; i < GEO.states.length; i++) {
       st = GEO.states[i];
-      g.strokeStyle = st.core ? 'rgba(94,141,99,.55)' : 'rgba(140,138,128,.45)';
+      g.strokeStyle = 'rgba(94,141,99,.48)';
       for (k = 0; k < st.rings.length; k++) {
         ring = st.rings[k];
         g.beginPath();
@@ -1422,53 +1421,9 @@ function drawBase() {
       g.stroke();
     }
   }
-  /* Ground we have stood on comes alive — the muted states turn the same green as
-     home inside a cleared region, then everything ours takes a warm gold cast. */
-  var rs2 = allRegions();
-  for (var ri = 0; ri < rs2.length; ri++) {
-    var rp = proj(rs2[ri].lat, rs2[ri].lng), rr2 = kmToPx(rs2[ri].r) / s;
-    if (rr2 < 1) continue;
-    var rcx = rp.x / s, rcy = rp.y / s;
-    if (rcx < -rr2 - 30 || rcy < -rr2 - 30 || rcx > bw + rr2 + 30 || rcy > bh + rr2 + 30) continue;
-
-    g.save();
-    blobPath(g, rcx, rcy, rr2, blobFor(rs2[ri].id));
-    g.clip();
-    for (i = 0; i < GEO.states.length; i++) {
-      st = GEO.states[i];
-      if (st.core) continue;
-      g.fillStyle = C.land;
-      for (k = 0; k < st.rings.length; k++) {
-        ring = st.rings[k];
-        g.beginPath();
-        for (j = 0; j < ring.length; j += 2) {
-          p = P(ring[j], ring[j+1]);
-          if (j === 0) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]);
-        }
-        g.closePath(); g.fill();
-      }
-      if (z > 6.2) {
-        g.strokeStyle = 'rgba(94,141,99,.55)'; g.lineWidth = 0.4;
-        for (k = 0; k < st.rings.length; k++) {
-          ring = st.rings[k];
-          g.beginPath();
-          for (j = 0; j < ring.length; j += 2) {
-            p = P(ring[j], ring[j+1]);
-            if (j === 0) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]);
-          }
-          g.closePath(); g.stroke();
-        }
-      }
-    }
-    g.restore();
-
-    var wg = g.createRadialGradient(rcx, rcy, 0, rcx, rcy, rr2);
-    wg.addColorStop(0, 'rgba(255,232,164,.12)');
-    wg.addColorStop(0.62, 'rgba(255,213,106,.08)');
-    wg.addColorStop(1, 'rgba(231,183,101,0)');
-    g.fillStyle = wg; g.beginPath(); g.arc(rcx, rcy, rr2, 0, 7); g.fill();
-  }
   marylandBay(g, s);
+  floridaBase(g, s);
+  nycHarborBase(g, s);
   baseDirty = false;
 }
 
@@ -1648,9 +1603,10 @@ var hitboxes = [];
 function addHit(box, item) { if (box) hitboxes.push({ b: box, item: item }); }
 
 var labelBoxes = [];
-function labelFree(b) {
+function labelFree(b, ownPin) {
   for (var i = 0; i < labelBoxes.length; i++) {
     var o = labelBoxes[i];
+    if(ownPin && o.memoryId===ownPin)continue;
     if (b.x < o.x + o.w + 3 && b.x + b.w + 3 > o.x && b.y < o.y + o.h + 2 && b.y + b.h + 2 > o.y) return false;
   }
   return true;
@@ -1679,7 +1635,7 @@ function homeDisplayPos(k, z) {
   if (c === undefined) {
     c = 0;
     if(k==='bruce'){
-      var half=homeArtH(z)*.86*1.6*.47;
+      var half=chesapeakeLandmarkH(z)*.86*1.6*.47;
       for(var dx=0;dx<=180;dx+=3){var x=p.x-dx;if(terrainAt(x-half,p.y+5)==='land'&&terrainAt(x+half,p.y+5)==='land'&&terrainAt(x,p.y-10)==='land'){c=dx;break;}}
     } else if (terrainAt(p.x,p.y)!=='land') {
       for(var dx=3;dx<=36;dx+=3) if(terrainAt(p.x-dx,p.y)==='land'){c=dx;break;}
@@ -1697,6 +1653,14 @@ function drawMapOverlays() {
   hitboxes = [];
   labelBoxes = [];
   var z = S.zoom, i, p;
+  // Hold space for towns and memories before any lower-priority captions.
+  CHESAPEAKE_BOXES.forEach(function(t){labelBoxes.push(t.box);});
+  MD_TOWNBOXES.forEach(function(b){labelBoxes.push(b);});
+  S.memories.forEach(function(m){
+    var pt=proj(m.lat,m.lng),r=memHeartScale(z)*4;
+    if(pt.x>=0&&pt.x<=W&&pt.y>=0&&pt.y<=H&&isRevealed(m.lat,m.lng,1.06))
+      labelBoxes.push({x:pt.x-r,y:pt.y-r,w:r*2,h:r*2,memoryId:m.id});
+  });
   repairReserveLabels();
   nycReserveLabels();
 
@@ -1716,6 +1680,7 @@ function drawMapOverlays() {
   for (i = 0; i < LANDMARKS.length; i++) {
     var rl = LANDMARKS[i];
     if (!specialForCity(rl[0]) && !rl[8] && !isRevealed(rl[2], rl[3], 1.06)) continue;
+    if(rl[0]==='dc'||rl[0]==='nyc'||rl[0]==='miami')continue;
     var rp2 = proj(rl[2], rl[3]);
     var rsc = Math.max(2, Math.round((z > 11.4 ? 4 : (z > 10.4 ? 3 : 2)) * (rl[6] || 1)));
     var gr = SP[rl[4]], gw = gr[0].length * rsc, gh = gr.length * rsc;
@@ -1738,6 +1703,7 @@ function drawMapOverlays() {
     for (i = 0; i < SL.length; i++) {
       p = proj(SL[i][1], SL[i][2]);
       if (p.x < -80 || p.y < -20 || p.x > W + 80 || p.y > H + 20) continue;
+      if(nycCityCore(p.x,p.y)||nycCityCore(p.x-65,p.y)||nycCityCore(p.x+65,p.y))continue;
       if(!labelFree({x:p.x-65,y:p.y-12,w:130,h:24}))continue;
       ctx.save();
       ctx.letterSpacing = '2px';
@@ -1755,6 +1721,7 @@ function drawMapOverlays() {
   var A = window.OW_AREAS;
   for (i = 0; i < A.length; i++) {
     if(z<10.3)continue;
+    if(z>11.7&&/^(Washington, DC|District of Columbia)$/i.test(A[i][0]))continue;
     if (!isRevealed(A[i][1], A[i][2], 1.25)) continue;
     if (z < 9.8 && HB_PILLS[A[i][0]]) continue;          /* the home base draws its own name pills */
     p = proj(A[i][1], A[i][2]);
@@ -1768,6 +1735,7 @@ function drawMapOverlays() {
     for (i = 0; i < T.length; i++) {
       var t = T[i];
       if (!isRevealed(t[1], t[2])) continue;
+      if(/^Washington,? D/i.test(t[0]))continue;
       p = proj(t[1], t[2]);
       if (p.x < -60 || p.y < -30 || p.x > W + 60 || p.y > H + 30) continue;
       ctx.fillStyle = 'rgba(61,40,56,.55)';
@@ -1782,17 +1750,19 @@ function drawMapOverlays() {
       if (!isRevealed(PARKS[i][1], PARKS[i][2])) continue;
       p = proj(PARKS[i][1], PARKS[i][2]);
       if (p.x < -20 || p.y < -20 || p.x > W + 20 || p.y > H + 20) continue;
-      drawSprite(ctx, SP.tree, PAL.tree, p.x, p.y + 3, 2);
+      if (PARKS[i][0]==='Great Falls Park'&&CHESAPEAKE_BOXES.some(function(t){return t.stop.id==='great-falls';}))continue;
+      if (!drawKnownPark(PARKS[i],p,z))drawSprite(ctx, SP.tree, PAL.tree, p.x, p.y + 3, 2);
     }
   }
 
-  /* the flight out — a dashed hop from home to Chicago and up the shore to Milwaukee,
-     with a small plane drifting along it. Nothing here is cleared ground; it is just the plan. */
+  /* The dotted Miami itinerary is independent of the exploration state. */
   (function drawFlight() {
     var fp = [], fi;
     for (fi = 0; fi < FLIGHT.length; fi++) fp.push(proj(FLIGHT[fi][0], FLIGHT[fi][1]));
     fp[0]=homeDisplayPos('bruce',z);
-    /* one control point per leg, bowed north so the hop arcs instead of ruling a line */
+    var miami=floridaPlacement(FLORIDA_CITY_BY_ID.miami);
+    if(miami)fp[fp.length-1]=proj(miami.lat,miami.lng);
+    /* A small bow lets the plane follow the coast. */
     var ctrl = [], segLen = [], total = 0;
     for (fi = 0; fi < fp.length - 1; fi++) {
       var a = fp[fi], b = fp[fi + 1];
@@ -1805,7 +1775,7 @@ function drawMapOverlays() {
     FLIGHT_FRAME.flight={points:fp,ctrl:ctrl};
 
     /* where the plane has got to — one slow pass, about two and a half minutes end to end */
-    var ft = ((cloudPhase % 1600) / 1600) * total, seg = 0;
+    var ft = (((cloudPhase+235) % 1600) / 1600) * total, seg = 0;
     while (seg < segLen.length - 1 && ft > segLen[seg]) { ft -= segLen[seg]; seg++; }
     var u = Math.max(0, Math.min(1, ft / (segLen[seg] || 1))), iu = 1 - u;
     var px2 = iu * iu * fp[seg].x + 2 * iu * u * ctrl[seg].x + u * u * fp[seg + 1].x;
@@ -1822,13 +1792,15 @@ function drawMapOverlays() {
   ctx.save(); ctx.imageSmoothingEnabled = false;
   ctx.drawImage(fogCv, 0, 0, fogCv.width, fogCv.height, 0, 0, W, H);
   ctx.restore();
+  floridaStateLabel();
   repairFlightPath();
 
   /* landmarks */
   for (i = 0; i < LANDMARKS.length; i++) {
     var lm = LANDMARKS[i],special=specialForCity(lm[0]);
     if(lm[0]==='nyc'&&nycWorldLandmark(lm))continue;
-    if(z<6.1&&!LAKE_CITY_ART[lm[0]])continue;
+    if(floridaWorldLandmark(lm))continue;
+    if(z<6.1&&lm[0]!=='dc'&&!LAKE_CITY_ART[lm[0]])continue;
     if(LAKE_CITY_ART[lm[0]]){var cityPoint=proj(lm[2],lm[3]);if(cityPoint.x>-200&&cityPoint.x<W+200&&cityPoint.y>-180&&cityPoint.y<H+180&&drawLakeCity(lm,cityPoint))continue;}
     /* A planned stop is drawn before we get there. The moment the ground around it
        is actually cleared it stops being planned and behaves like everywhere else. */
@@ -1836,7 +1808,6 @@ function drawMapOverlays() {
     if (!special && !planned && !isRevealed(lm[2], lm[3], 1.06)) continue;
     p = proj(lm[2], lm[3]);
     if(lm[0]==='dc')p=repairPoint('dc');               /* the big DC picture stays at every zoom; smaller buildings join it up close */
-    var dcFade=1;
     if (p.x < -50 || p.y < -60 || p.x > W + 50 || p.y > H + 30) continue;
     if (!special && z < 9.4 && Object.keys(HBBOX).some(function (k) { var hb = HBBOX[k]; return p.x > hb.x - 24 && p.x < hb.x + hb.w + 24 && p.y > hb.y - 10 && p.y < hb.y + hb.h + 40; })) continue;
     var lsc = Math.max(3, Math.min(10, Math.round(1.26 * (z - 6.5) * (lm[6] || 1))));   /* grows smoothly with zoom, never smaller when you zoom in */
@@ -1889,19 +1860,34 @@ function drawMapOverlays() {
           ctx.fillRect(Math.round(lx), Math.round(ly + lz), lz * 2, lz);
         }
       }
-    } else if (!reduceMotion) {
+    } else if (!reduceMotion && lm[0]!=='dc') {
       var shim = (Math.sin(cloudPhase / 13 + i) * 0.5 + 0.5);
       ctx.fillStyle = 'rgba(165,225,229,' + (0.16 + shim * 0.16) + ')';
       ctx.beginPath(); ctx.arc(p.x, p.y - 8 * lsc, 11 * lsc, 0, 7); ctx.fill();
     }
-    ctx.save();ctx.globalAlpha*=dcFade;
-    if(lm[0]==='dc'){
-      var monument=drawArt(ctx,'pack-monument',p.x-homeArtH(z)*.66,p.y-4,homeArtH(z)*1.08,DPR);
+
+    var isDC=lm[0]==='dc',height=Math.min(102,58+(z-7)*13);
+    if(isDC){
+      var detail=cloudEase(10.25,11.75,z),h=chesapeakeLandmarkH(z);
+      var monument=drawArt(ctx,'garden-needle',p.x-h*.66*(1-detail),p.y-4*(1-detail),z>=12?Math.max(46,86*mallSize()):h*(1.04-.56*detail),DPR);
       if(monument)addHit(monument,{kind:'landmark',id:'dc'});
+      var capitol=specialPoint(special,'capitol'),civic=proj(capitol.lat,capitol.lng);
+      p={x:p.x+(civic.x-p.x)*detail,y:p.y+(civic.y-p.y)*detail};
+      height=Math.max(27,Math.min(76,h*(.93-.31*detail)));
+      if(z>=11.75)height=Math.max(40,83*mallSize());
+      if(z>=12.1)civicBase(ctx,{x:p.x,y:p.y,h:height*.85});
     }
-    var lb = (special&&drawArt(ctx,special.worldIcon,p.x,p.y,Math.min(102,(58+(z-7)*13)*(lm[0]==='dc'?.85:1)),DPR)) || (lm[7] ? drawSprite(ctx, SP[lm[4]], PAL[lm[4]], p.x, p.y, lsc, null) : lmDraw(lm[4], p.x, p.y, lsc));
-    ctx.restore();
-    if(special&&z>9.2)tryLabel(p.x,lb.y-18,lm[1],{size:13});
+    var lb = (special&&drawArt(ctx,isDC?'garden-dome':special.worldIcon,p.x,p.y,height,DPR)) || (lm[7] ? drawSprite(ctx, SP[lm[4]], PAL[lm[4]], p.x, p.y, lsc, null) : lmDraw(lm[4], p.x, p.y, lsc));
+    if(isDC&&z>=11.75){
+      storyPlaque('US Capitol',p.x,lb.y-6,13);
+      var capital=proj(38.91,-77.029);
+      if(z>=12.7)storyPlaque('Washington, DC',capital.x,capital.y-15,15);
+    }
+    else if(isDC&&z<11.75){
+      var dcBox=repairBox('dc');
+      if(!storyPlaque(z<7.6?'DC':'Washington, DC',p.x,dcBox.y-10,13))storyPlaque('DC',p.x,p.y+chesapeakeLandmarkH(z)*.55+23,13);
+    }
+    else if(special&&z>9.2)tryLabel(p.x,Math.max(28,lb.y-8),isDC&&z>=11.75?'US Capitol':lm[1],{size:13,fg:C.deep,bg:'rgba(255,251,253,.92)',border:C.berry});
     else if (z > 9.6) tryLabel(p.x, lb.y - 2, lm[1], { size: 13, fg: C.deep, border: C.gold, force: 1 });
     labelBoxes.push({ x: lb.x - 4, y: lb.y - 4, w: lb.w + 8, h: lb.h + 8 });
     addHit({ x: lb.x - 8, y: lb.y - 20, w: lb.w + 16, h: lb.h + 26 }, { kind: 'landmark', id: lm[0] });
@@ -1914,7 +1900,7 @@ function drawMapOverlays() {
     if (q.x < -60 || q.y < -70 || q.x > W + 60 || q.y > H + 40) return;
     var sc = z > 10.6 ? 4 : (z > 9 ? 3 : 2);
     var bob = 0;                       /* homes stand still — everything placed beside them depends on it */
-    var hz = homeArtH(z);
+    var hz = chesapeakeLandmarkH(z);
     var box = (k === 'elena' ? drawArt(ctx, 'story-castle', q.x, q.y, hz * 1.12, DPR) : drawArt(ctx, 'blue-cottage-map', q.x, q.y, hz * .86, DPR)) ||
       (k === 'elena'
         ? drawSprite(ctx, SP.castle, PAL.castle, q.x, q.y + bob, sc, '#FFFFFF')
@@ -2029,7 +2015,37 @@ function drawMemoryMarkers(inScene){
     if(pn>1){var a=pi/pn*6.2832-1.5708,r=memHeartScale(z)*(pn>6?7:5);p={x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r};}   /* hearts on the same spot fan out a little */
     if(p.x<-40||p.y<-50||p.x>W+40||p.y>H+30)return;
     /* a tiny heart for every memory; a small polaroid only when you are zoomed right in */
-    var b=(z>=12.2?polaroidPin(m,p,z):null)||drawMiniHeart(p.x,p.y,memHeartScale(z),PAL.miniHeart);
+    // Keep the true anchor. Drop the heart just below a building's doorway.
+    if(!inScene&&z>=9){
+      var lift=SP.miniHeart.length*memHeartScale(z),bottom=p.y;
+      hitboxes.forEach(function(hit){
+        var a=hit.b;
+        if(hit.item.kind!=='landmark'&&hit.item.kind!=='home'&&hit.item.kind!=='poi')return;
+        if(p.x>=a.x-4&&p.x<=a.x+a.w+4&&p.y>=a.y&&p.y-lift<=a.y+a.h)
+          bottom=Math.max(bottom,a.y+a.h+lift+3);
+      });
+      if(bottom>p.y){
+        var slots=[[0,bottom-p.y],[-27,-22],[27,-22],[-56,-30],[-33,19],[33,19],[0,-49]];
+        slots.some(function(d){
+          var x=p.x+d[0],y=p.y+d[1],w=lift*.65;
+          if(Math.abs(d[1])>50||y>H-6||y-lift<64||x<w||x>W-w)return false;
+          if(hitboxes.some(function(hit){
+            var a=hit.b;
+            return a.x<x+w&&a.x+a.w>x-w&&a.y<y&&a.y+a.h>y-lift;
+          }))return false;
+          if(d[0]&&!labelFree({x:x-w,y:y-lift,w:w*2,h:lift},m.id))return false;
+          ctx.save();ctx.strokeStyle='#98596b';ctx.lineWidth=1.5;
+          ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(x,y-lift*.5);ctx.stroke();ctx.restore();
+          p={x:x,y:y};return true;
+        });
+      }
+    }
+    var frame={x:p.x-46,y:p.y-117,w:92,h:101};
+    var photo=z>=12.2&&frame.x>0&&frame.x+frame.w<W&&frame.y>64&&
+      (inScene||labelFree(frame,m.id)&&!hitboxes.some(function(h){
+        var a=h.b;return a.x<frame.x+frame.w&&a.x+a.w>frame.x&&a.y<frame.y+frame.h&&a.y+a.h>frame.y;
+      }));
+    var b=(photo?polaroidPin(m,p,z):null)||drawMiniHeart(p.x,p.y,memHeartScale(z),PAL.miniHeart);
     var hw=Math.max(b.w+8,30),hh=Math.max(b.h+8,30);                     /* a finger-sized tap area around a tiny heart */
     addHit({x:b.x+b.w/2-hw/2,y:b.y+b.h/2-hh/2,w:hw,h:hh},{kind:'memory',id:m.id});
   });
@@ -2041,7 +2057,8 @@ function draw() {
   if ('textRendering' in ctx) ctx.textRendering = 'optimizeSpeed';     /* no joined "fi" in map labels */
   ctx.clearRect(0, 0, W, H);
   if(drawSpecialRegion()){specialDrawFade();return;}
-  repairPrepare();nycPrepare();FLIGHT_FRAME.plane=null;FLIGHT_FRAME.flight=null;
+  if(S.mode==='map'&&!SPECIAL.animation&&S.zoom>ordinaryZoomLimit(S.center)){S.zoom=ordinaryZoomLimit(S.center);baseDirty=true;}
+  repairPrepare();nycPrepare();floridaPrepare();FLIGHT_FRAME.plane=null;FLIGHT_FRAME.flight=null;
 
   if (S.mode === 'globe') {
     drawGlobe();
@@ -2054,6 +2071,7 @@ function draw() {
   ctx.drawImage(baseCv, 0, 0, baseCv.width, baseCv.height, 0, 0, W, H);
   ctx.drawImage(scenicCv, 0, 0, scenicCv.width, scenicCv.height, 0, 0, W, H);
   ctx.imageSmoothingEnabled = true;
+  drawTownCars(ctx);
   runHooks('afterFog');
   drawMapOverlays();
   ctx.save();lakeCityClipAtmosphere();runHooks('afterOverlays');ctx.restore();
@@ -2144,6 +2162,12 @@ function clearPt(e) { delete pts[e.pointerId]; if (Object.keys(pts).length < 2) 
 cv.addEventListener('pointerup', clearPt);
 cv.addEventListener('pointercancel', clearPt);
 
+// Keep the Mall in the range where its streets and landmarks scale together.
+function ordinaryZoomLimit(center){
+ var radius=Math.hypot(center.lat-38.89,(center.lng+77.029)*.78);
+ var close=13.39+.61*cloudEase(410,750,W);
+ return close+(16.5-close)*cloudEase(.052,.095,radius);
+}
 function zoomBy(d, at) {
   if(SPECIAL.active){specialZoom(d,at);return;}
   if(SPECIAL.animation)return;
@@ -2155,7 +2179,7 @@ function zoomBy(d, at) {
     draw(); return;
   }
   var before = at ? unproj(at.x, at.y) : null;
-  var nz = Math.max(2.8, Math.min(16.5, S.zoom + d * 3));      /* deeper zoom: room for many memories in one city */
+  var nz = Math.max(2.8, Math.min(ordinaryZoomLimit(S.center), S.zoom + d * 3));      /* deeper zoom: room for many memories in one city */
   if (nz <= 2.82 && d < 0) { if (performance.now() - lastModeSwitch < 350) return; enterGlobe(); return; }
   S.zoom = nz;
   if (before && at) {
@@ -2169,7 +2193,8 @@ function zoomBy(d, at) {
 }
 
 function handleTap(pos) {
-  if(SPECIAL.animation||SPECIAL.active)return;
+  if(SPECIAL.animation)return;
+  if(SPECIAL.active){if(SPECIAL.active.id==='florida-area')specialTapPoint(pos);return;}
   if (S.placing) { placeAt(unproj(pos.x, pos.y)); return; }
   for (var i = hitboxes.length - 1; i >= 0; i--) {
     var h = hitboxes[i], b = h.b;
@@ -2221,7 +2246,7 @@ function enterGlobe(scale) {
     if(SPECIAL.animation)return;
     specialLeaveForNavigation();
     if (v === 'local') { var h = HOMES[S.who] || HOMES.bruce; flyTo(h.lat, h.lng, 11.2); }
-    else if (v === 'dmv') flyTo(38.93, -76.95, 7.8);     /* the home base, framed like the reference art */
+    else if (v === 'dmv') flyTo.apply(null, CHESAPEAKE_MAP_VIEW);
     else if (v === 'earth') enterGlobe(1.05);
     else enterGlobe(0.62);
   });
@@ -2856,6 +2881,7 @@ function openItem(item) {
   S.selected = item;
   if(item.kind==='scene-point'){specialOpenPoint(item.id);return;}
   if (item.kind === 'mail') { mailOpen(); return; }
+  if (item.kind === 'chesapeake-stop') { chesapeakeOpenStop(item.id); return; }
   if (item.kind === 'poi') { poiOpen(item.id); return; }
   if (item.kind === 'avatar') { openAvatarInfo(item.who); return; }
   if (item.kind === 'beacon') { flyTo(item.lat, item.lng, 10.8); return; }
@@ -2879,6 +2905,7 @@ function openItem(item) {
     var lm = null;
     for (var q = 0; q < LANDMARKS.length; q++) if (LANDMARKS[q][0] === item.id) lm = LANDMARKS[q];
     if (!lm) return;
+    var districtView=FLORIDA_DISTRICT_VIEWS[lm[0]];
     var mems = nearbyList(lm[2], lm[3], 6);
     if (lm[8] && !isRevealed(lm[2], lm[3], 1.06)) {
       openSheet(
@@ -2894,11 +2921,12 @@ function openItem(item) {
       return;
     }
     openSheet(
-      head(lm[1], nearestTown(lm[2], lm[3]).name) +
+      head(lm[1], FLORIDA_CITY_BY_ID[lm[0]] ? 'Florida' : nearestTown(lm[2], lm[3]).name) +
       '<p class="note">' + esc(lm[5]) + '</p>' +
       '<h3 style="font-family:var(--fdisp);font-size:15px;color:var(--deep);margin:18px 0 6px">Our memories here</h3>' +
       listHtml(mems, 'Looks like loving memories here have not been added yet!') +
       '<div class="sheet-actions">' +
+        (districtView?'<button class="pxbtn" type="button" data-act="goto" data-lat="'+districtView[0]+'" data-lng="'+districtView[1]+'" data-z="'+districtView[2]+'">Zoom to district</button>':'') +
         '<button class="pxbtn primary" type="button" data-act="mem-at" data-lat="' + lm[2] + '" data-lng="' + lm[3] + '">Add a memory here</button>' +
         '<button class="pxbtn" type="button" data-act="close">Close</button>' +
       '</div>'
@@ -3273,6 +3301,28 @@ function paintIntroSprites() {
     else drawSprite(g, SP.cottage, PAL.gold, 36, 70, 5, '#FFFFFF');
   });
 }
+function linkedMapView() {
+  var place = location.hash.slice(1);
+  if (place === 'east-coast') return [33.8,-77.93,5.38];
+  if (place === 'florida') return [27.55, -81.76, 6.62];
+  if (place === 'chesapeake') return CHESAPEAKE_MAP_VIEW;
+  if (place === 'nyc-wide') return [40.758,-73.9855,6.77];
+  if (place === 'bay-towns') return [38.839,-76.645,9.49];
+  if (place === 'nyc') return [40.758,-73.9855,7.9];
+  if (place === 'nyc-harbor') return [40.707,-74,11.2];
+  if (place === 'central-park') return [40.831,-73.98,12];
+  if (place === 'mall') return [38.89,-77.029,14];
+  if (place === 'beach-home') return [38.695,-76.55,10.65];
+  if (place === 'annapolis') return [38.948,-76.498,11.85];
+  if (place === 'rock-creek') return [38.95,-77.045,12.25];
+  if (place === 'dc') return DC_MAP_VIEW;
+  var district = FLORIDA_DISTRICT_VIEWS[place === 'keys' ? 'key-west' : place];
+  return Array.isArray(district) ? district : null;
+}
+window.addEventListener('hashchange', function () {
+  var view = linkedMapView();
+  if (view && S.who) flyTo.apply(null, view);
+});
 function setWho(k) {
   specialLeaveForNavigation();
   S.who = k;
@@ -3280,11 +3330,11 @@ function setWho(k) {
   if (window.OWCloud && OWCloud.configured && OWCloud.who() !== k) OWCloud.setWho(k);
   hopIdx = Math.max(0, placesList().map(function (r) { return r.t; }).indexOf(k === 'elena' ? 'Arnold & Annapolis' : 'Chesapeake Beach'));
   document.getElementById('menam').textContent = whoName(k);
-  var h = HOMES[k];
-  S.center.lat = h.lat; S.center.lng = h.lng; S.zoom = START_ZOOM;
+  var h = HOMES[k], view = linkedMapView() || [h.lat, h.lng, START_ZOOM];
+  S.center.lat = view[0]; S.center.lng = view[1]; S.zoom = view[2];
   baseDirty = true;
   document.getElementById('intro').style.display = 'none';
-  setViewButtons('local');
+  setViewButtons(view[2] >= 9.6 ? 'local' : 'dmv');
   renderHop();
   resize();
   startPresence();
@@ -3385,6 +3435,9 @@ function hydrateLocal() {
 //#include world/map-repair.js
 //#include world/lake-cities.js
 //#include world/nyc-waterfront.js
+//#include world/florida-world.js
+//#include world/story-light.js
+//#include world/town-drive.js
 //#include world/dc-gardens.js
 //#include world/story-roads.js
 //#include world/osm-roads.js

@@ -7,8 +7,8 @@ S.moments = []; S.walks = [];
 try { S.moments = JSON.parse(localStorage.getItem('ow.moments') || '[]'); S.walks = JSON.parse(localStorage.getItem('ow.walks') || '[]'); } catch (e) {}
 ROWHOOKS.moments = function (rows) { S.moments = rows; try { localStorage.setItem('ow.moments', JSON.stringify(rows)); } catch (e) {} };
 ROWHOOKS.walks = function (rows) { S.walks = rows; try { localStorage.setItem('ow.walks', JSON.stringify(rows)); } catch (e) {} };
-AMB.heat = true;
-try { AMB.heat = localStorage.getItem('ow.heat') !== 'off'; } catch (e) {}
+AMB.heat = false;
+try { AMB.heat = localStorage.getItem('ow.heat') === 'on'; } catch (e) {}
 
 /* both phones log the same moment under the same id, so it is only counted once */
 function logMoment(p) {

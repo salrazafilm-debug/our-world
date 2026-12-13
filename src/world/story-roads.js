@@ -15,7 +15,7 @@ function storyBridge(g,bridge,width){
  if(Math.max(a.x,b.x)<-80||Math.min(a.x,b.x)>W+80||Math.max(a.y,b.y)<-80||Math.min(a.y,b.y)>H+80)return;
  g.save();g.translate(a.x,a.y);g.rotate(Math.atan2(dy,dx));
  g.strokeStyle='#485968';g.lineWidth=width+4;g.beginPath();g.moveTo(0,3);g.lineTo(len,3);g.stroke();
- g.strokeStyle='#9baab0';g.lineWidth=width;g.beginPath();g.moveTo(0,0);g.lineTo(len,0);g.stroke();
+ g.strokeStyle='#786476';g.lineWidth=width;g.beginPath();g.moveTo(0,0);g.lineTo(len,0);g.stroke();
  g.strokeStyle='#e4dfca';g.lineWidth=1.5;
  [-1,1].forEach(function(side){g.beginPath();g.moveTo(0,side*width*.55);g.lineTo(len,side*width*.55);g.stroke();});
  if(bridge.cable){var height=Math.min(36,Math.max(9,len*.18));
@@ -48,6 +48,12 @@ function drawStoryRoadsRaw(g){
   if(!STORY_ROADS[route[0]])return;
   var coords=route[1];
   if(route[0]==='US-50 / Bay Bridge')coords=[[38.90,-77.02],[38.92,-76.92],[38.96,-76.73],[38.98,-76.61],[38.995,-76.515],[39.003,-76.500],[39.005,-76.445],[38.977,-76.333],[38.98,-76.16],[38.86,-76.10],[38.77,-76.08],[38.57,-76.07],[38.44,-75.83]];
+  if(route[0]==='US-50 / Bay Bridge'&&z>=7.3&&z<10.1){
+   // The curved village street replaces the western segment at town scale.
+   var gate=marylandPoints().e;
+   var q=unproj(gate.x,gate.y);
+   coords=[[q.lat,q.lng]].concat(coords.slice(6));
+  }
   if(route[0]==='I-66')coords=[[38.893,-77.049],[38.890,-77.066],[38.88,-77.11],[38.86,-77.30],[38.79,-77.52]];
   var points=coords.map(function(a){return proj(a[0],a[1]);}),samples=[];
   for(var i=1;i<points.length;i++)samples=samples.concat(storyRoadSamples(points[i-1],points[i],i));
@@ -56,8 +62,8 @@ function drawStoryRoadsRaw(g){
   function trace(){g.beginPath();for(var i=1;i<points.length;i++){var list=storyRoadSamples(points[i-1],points[i],i),last=null;list.forEach(function(p){var dry=terrainAt(p.x,p.y)==='land'&&terrainAt(p.x-width,p.y)==='land'&&terrainAt(p.x+width,p.y)==='land';if(dry&&last){g.moveTo(last.x,last.y);g.lineTo(p.x,p.y);}last=dry?p:null;});}}
   g.save();g.globalAlpha=alpha*STORY_ROADS[route[0]];g.lineCap='round';g.lineJoin='round';
   /* Deck edges also read as small bridge railings over geographic water. */
-  trace(points);g.strokeStyle='#bdc5b8';g.lineWidth=width+3;g.stroke();
-  trace(points);g.strokeStyle='#8195a0';g.lineWidth=width;g.stroke();
+  trace(points);g.strokeStyle='#dfa777';g.lineWidth=width+3;g.stroke();
+  trace(points);g.strokeStyle='#685669';g.lineWidth=width;g.stroke();
   g.globalAlpha*=cloudEase(7,8.5,z);g.setLineDash([Math.max(4,width*.85),Math.max(7,width*1.5)]);trace(points);g.strokeStyle='#fff0ce';g.lineWidth=Math.max(.8,width*.15);g.stroke();g.setLineDash([]);
   g.globalAlpha=alpha*.75;
   STORY_BRIDGES.filter(function(b){return b.id===route[0];}).forEach(function(b){storyBridge(g,b,width);});

@@ -1,5 +1,4 @@
-/* Distinct ordinary-map landmark compositions. Existing anchors, planned-trip
-   status, landmark actions, and the Chicago → Milwaukee flight are unchanged. */
+/* Distinct ordinary-map landmark compositions for the two Great Lakes stops. */
 var LAKE_CITY_ART={chicago:'city-chicago-simple',milwaukee:'city-milwaukee-simple'},LAKE_CITY_BOXES=[];
 Object.keys(LAKE_CITY_ART).forEach(function(id){artLoad(LAKE_CITY_ART[id]);});
 function drawLakeCity(lm,p){
