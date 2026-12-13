@@ -133,17 +133,24 @@ HOOKS.beforePins.push(function () {
     var s = airport?2:civic?Math.min(3,1.5+Math.max(0,z-12.8)*.4):poiScale(z,it[5]);
     var a = Math.min(1, (z - it[5]) / 0.5 + 0.35), b;
     if(civic)p=civicPlot(it);
+    if(it[0]==='annapolis-mall'){
+      // Keep the mall west of the castle until the real blocks separate.
+      var castle=repairBox('elena'),ph=homeArtH(z)*.65;
+      if(p.y-ph<castle.y+castle.h+44&&p.y>castle.y-8)
+        p.x=Math.min(p.x,castle.x-ph*.96-10);
+      if(!chesapeakeFooting(p.x,p.y,.55*ph))return;
+    }
     ctx.save(); ctx.globalAlpha = a;
     if(civic){
       civicBase(ctx,p);
-      b=drawArt(ctx,'garden-'+it[0],p.x,p.y,p.h,DPR);
+      b=drawArt(ctx,it[0]==='whitehouse'?'garden-mansion':'garden-'+it[0],p.x,p.y,p.h,DPR);
     }else if(airport&&scenicLand(p.x,p.y)){
       var ah=Math.min(43,21+Math.max(0,z-10)*6);
       while(ah>13&&(!scenicLand(p.x-ah*.7,p.y)||!scenicLand(p.x+ah*.7,p.y)))ah-=3;
       b=drawArt(ctx,'garden-airport',p.x,p.y,ah,DPR);
     }else if (/^art:/.test(it[4])) {
       /* a painted picture, kept well under the castle's size: about 40% of a home's height, growing gently with zoom */
-      var ph = homeArtH(z) * 0.82;                                   /* the same height as the post office */
+      var ph = homeArtH(z) * (it[0]==='annapolis-mall'?.65:.82);                                   /* the same height as the post office */
       ctx.fillStyle = 'rgba(60,40,50,.2)'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 2, ph * 0.5, ph * 0.1, 0, 0, 7); ctx.fill();
       b = drawArt(ctx, it[4].slice(4), p.x, p.y, ph, DPR);
     } else {

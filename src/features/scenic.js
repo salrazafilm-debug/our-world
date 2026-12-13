@@ -158,6 +158,11 @@ function scenicGround(g) {
    var ta=.085*texture.data[k+3]/255,a=ta+alpha*(1-ta);
    r=(texture.data[k]*ta+r*alpha*(1-ta))/a;gr=(texture.data[k+1]*ta+gr*alpha*(1-ta))/a;b=(texture.data[k+2]*ta+b*alpha*(1-ta))/a;alpha=a;
   }
+  // Use deeper moss in the civic parks, especially beneath lamplight.
+  var mall=(1-cloudEase(.028,.063,Math.hypot(lat-38.89,(lng+77.03)*.78)))*cloudEase(10,12.1,z);
+  if(mall){
+   r=32+shade*45;gr=70+shade*46;b=47;alpha+=mall*(.49-.18*shade);
+  }
   var i=((y/step)*cols+x/step)*4;pixels[i]=r;pixels[i+1]=gr;pixels[i+2]=b;pixels[i+3]=alpha*255;
   var band=(shade*12)%1;if(z>9.5&&marylandWeight(lat,lng)<.05&&band<.025&&broad>.58&&!(NYC_WORLD.visible&&NYC_WORLD.ready&&Math.abs(lat-40.735)<.16&&Math.abs(lng+73.99)<.21))details.push({x:x,y:y});
  }
@@ -166,6 +171,7 @@ function scenicGround(g) {
  details.forEach(function(p){g.fillStyle='#706c68';g.fillRect(p.x,p.y+2,step,5);g.fillStyle='#ac9470';g.fillRect(p.x,p.y,step,3);g.fillStyle='#d2ce8b';g.fillRect(p.x,p.y-2,step,2);});
 }
 function drawScenic() {
+  townLanes={};
   SCENIC_AVOID=[HOMES.bruce,HOMES.elena].concat(HOMEBASE,LANDMARKS.map(function(l){return{lat:l[2],lng:l[3]};}),(typeof POIS!=='undefined'?POIS:[]).map(function(p){return{lat:p[2],lng:p[3]};}),S.memories,S.plans||[]).map(function(p){return proj(p.lat,p.lng);});
   var g = scenicCtx, z = S.zoom;
   g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
@@ -182,7 +188,7 @@ function drawScenic() {
   scenicVegetation(g,tl,br,.42,(1-regional)*Math.max(0,Math.min(1,(z-4.5)/1.3)),28,false);
   scenicVegetation(g,tl,br,.105,(1-local)*regional,24,false);
   scenicVegetation(g,tl,br,.012,local,22,true);
-  if(z<9.3){
+  if(z>=6.6&&z<9.3){
     [[35.6,-83.5],[37.1,-80.3],[38.5,-79.4],[40.0,-77.7],[41.8,-75.3],
       [36.5,-106.1],[39.3,-106.3],[42.8,-109.2],[46.7,-112.1],[51.2,-116.4]].forEach(function(a){
       var p=proj(a[0],a[1]);

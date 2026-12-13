@@ -219,8 +219,14 @@ function floridaOnScreen(b,pad){
 }
 function floridaPrepare(){
  FLORIDA_LAYOUT=[];
- if(S.mode!=='map'||S.zoom<4.2)return;
+ if(S.mode!=='map')return;
  FLORIDA_CITIES.forEach(function(c){
+  if(c[0]==='miami'&&S.zoom<4.75){
+   // At continental scale the city's icon points to its real coordinate.
+   // No peninsula-sized footprint or displaced geographic pin.
+   var q=proj(c[2],c[3]);
+   FLORIDA_LAYOUT.push({c:c,x:q.x-21,y:q.y-33,p:q,w:42,h:29,compact:true,icon:true});return;
+  }
   if(S.zoom<c[5])return;
   var anchor=proj(c[2],c[3]);
   // The marker may be offshore on the simplified map at street zoom.
@@ -280,6 +286,12 @@ function floridaRoads(g){
  FLORIDA_ROADS.forEach(function(road){
   var points=floridaSpline(road.p.map(function(p){return proj(p[0],p[1]);}));
   FLORIDA_ROUTE_POINTS.push.apply(FLORIDA_ROUTE_POINTS,points.filter(Boolean));
+  if(road.id&&z>=6.3){
+   var coast=road.id==='95'||road.id==='1';
+   townDrive(coast?'coast':'inland',points,coast?2:1,function(p){
+    return floridaGroundAt(p.x,p.y)&&!floridaAvoid(p.x,p.y,9);
+   });
+  }
   var roadWidth=road.id?width:Math.max(1.5,width*.68);
   floridaTrace(g,points,false);
   g.strokeStyle='rgba(108,118,68,.34)';g.lineWidth=roadWidth+5;g.stroke();
@@ -325,6 +337,9 @@ function miamiStreets(g){
   floridaTrace(g,points,false);
   g.strokeStyle='rgba(111,100,69,.40)';g.lineWidth=wide+3;g.stroke();
   g.strokeStyle=i===0||i===3?'#dcad87':'#d2ab86';g.lineWidth=wide;g.stroke();
+  if(i===0&&z>7.55)townDrive('inland',points,1,function(p){
+   return floridaGroundAt(p.x,p.y)&&!floridaAvoid(p.x,p.y,9);
+  });
   if(z>=8.1&&i===0){
    g.setLineDash([3,7]);g.strokeStyle='#ffedbf';g.lineWidth=1;g.stroke();g.setLineDash([]);
   }
@@ -658,7 +673,7 @@ function miamiBuilding(g,x,y,w,h,d,palette){
 function miamiCity(g,b){
  var p=b.p,scale=b.h/76;
  var towers=artLoad('fl-miami-sunlit-towers'),hotels=artLoad('fl-miami-art-deco-row');
- if(!b.compact&&towers.ok&&hotels.ok){
+ if(towers.ok&&hotels.ok){
   var topH=b.w*towers.img.height/towers.img.width*(S.zoom<7.5?1.09:1),lowerW=b.w*.84;
   var lowerH=lowerW*hotels.img.height/hotels.img.width;
   g.save();g.imageSmoothingEnabled=false;
@@ -756,7 +771,7 @@ function miamiWaterfront(g,b,props){
   miamiDock(g);
   return;
  }
- if(S.zoom<7.3)return;
+ if(S.zoom<6.4)return;
  // A resort strip visible from the Miami overview, before individual beach
  // buildings become large enough to read across the bay.
  if(S.zoom<10.05){
@@ -818,6 +833,7 @@ function miamiBeach(g){
  var approach=proj(25.781,-80.13),entry=miamiBeachCross(approach.y,north.x,south.x);
  g.save();g.lineCap='round';g.lineJoin='round';
  floridaTrace(g,walk,false);
+ if(z>=9.9)townDrive('coast',walk,2);
  if(entry){
   g.moveTo(entry.left+1,approach.y);
   g.lineTo(entry.left+(entry.right-entry.left)*oceanDriveFraction(25.781),approach.y+1);
@@ -893,7 +909,7 @@ function miamiBeach(g){
  // Each frontage has its own architecture, setback and garden.
  var hotels=[
   {lat:25.868,f:.38,h:31,art:'garden-lilac'},
-  {lat:25.846,f:.31,h:23,art:'garden-deco'},
+  {lat:25.846,f:.31,h:24,art:'garden-villa'},
   {lat:25.813,f:.37,h:53,art:'garden-crown'},
   {lat:25.792,f:.28,h:29,art:'fl-south-beach-hotel'},
   {lat:25.759,f:.33,h:42,art:'garden-coral'},
@@ -1114,7 +1130,15 @@ function tampaMarket(g,b){
  });
 }
 function keyWestGarden(g,b){
- if(b.compact)return;
+ if(b.compact){
+  if(S.zoom>6.15){
+   var h=b.h;
+   drawArt(g,'garden-beacon',b.p.x,b.p.y,h*1.11,DPR);
+   drawArt(g,'pack-flowers',b.p.x-h*.19,b.p.y+2,h*.22,DPR);
+   drawArt(g,'fl-nature-palm-small',b.p.x+h*.19,b.p.y+1,h*.39,DPR);
+  }
+  return;
+ }
  var p=b.p,y=p.y+b.h*.16;
  floridaEsplanade(g,b,'harbor');
  floridaGroundProp(g,'fl-nature-palm-bent',p.x-b.w*.35,y,b.h*.34);
@@ -1164,9 +1188,43 @@ function floridaScenery(g){
  floridaTerrain(g);floridaMeadowMarks(g);floridaLakes(g);floridaRoads(g);
  floridaPlanting(g);
 }
+// Scenic pull-offs on the existing Florida routes. Each lawn faces its
+// own bend, with a short sandy path from the highway to the garden.
+function floridaWaysides(g){
+ var z=S.zoom;if(z<6.15||!FLORIDA_ROUTE_POINTS.length)return;
+ var size=.79+.42*cloudEase(6.55,9,z);
+ var lots=[[29.85,-82.0,1],[29.38,-81.66,0],[28.85,-82.00,2],[27.59,-81.44,0],
+  [26.94,-81.62,2],[26.47,-80.86,1],[26.28,-81.34,0],[25.53,-80.75,2]];
+ g.save();g.globalAlpha*=cloudEase(6.15,6.6,z);
+ lots.forEach(function(l){
+  var p=proj(l[0],l[1]),x=p.x,y=p.y,k=l[2],r=19*size;
+  if(x<-r||y<-r||x>W+r||y>H+r||floridaAvoid(x,y,r+5)||!floridaFooting(x,y,r)||!floridaFooting(x,y+r*.55,r))return;
+  var dist=108,edge;
+  FLORIDA_ROUTE_POINTS.forEach(function(a){
+   var d=Math.hypot(a.x-x,a.y-y);if(d<dist&&floridaGroundAt(a.x,a.y)){dist=d;edge=a;}
+  });
+  if(dist<r+4||!edge)return;
+  var bend={x:x*.55+edge.x*.45,y:y*.55+edge.y*.45+r*.65};
+  var lane=floridaSpline([edge,bend,p]);
+  if(lane.some(function(a){return !a||!floridaFooting(a.x,a.y,2)||floridaAvoid(a.x,a.y,4);}))return;
+  nycRoad(g,[edge,bend,p],size*.56,false);
+  storyOval(g,x,y+4*size,r,r*.53,'#e6bb89');
+  storyOval(g,x,y+3*size,r*.86,r*.4,k===0?'#53acba':'#8ba856');
+  if(k===0)storyOval(g,x-1,y+3*size,r*.54,r*.34,'#3288a3');
+  function plant(id,dx,dy,h){floridaGroundProp(g,id,x+dx*size,y+dy*size,h*size);}
+  plant(k===1?'garden-cherry':'garden-oak',-11,0,19);
+  plant(k===0?'fl-nature-palm-small':k===1?'garden-gazebo':'garden-cafe',3,2,k===0?13:18);
+  plant('fl-nature-palm-bent',15,5,21);
+  plant('pack-flowers',-12,12,9);plant('pack-flowers',9,13,7);
+  if(k!==0)plant('bench',-3,12,6);
+  storyLamp(g,x-18*size,y+5*size,11*size);
+ });
+ g.restore();
+}
 function floridaArchitecture(g,scenery){
  FLORIDA_BEACH_BOXES=[];
  if(scenery){
+  floridaWaysides(g);
   miamiBeach(g);
   miamiNeighborhoods(g);
   if(S.zoom>=7.3){
@@ -1178,6 +1236,7 @@ function floridaArchitecture(g,scenery){
   }
  }
  FLORIDA_LAYOUT.slice().sort(function(a,b){return a.p.y-b.p.y;}).forEach(function(b){
+  if(b.icon)return;
   if(scenery)floridaCityGround(g,b);
   if(b.c[0]==='miami'){
    if(scenery)miamiWaterfront(g,b,false);
@@ -1224,11 +1283,16 @@ function floridaWorldLandmark(lm){
  if(!box||window.OW_FLORIDA_ART_REVIEW)return true;
  addHit({x:box.x-4,y:box.y-8,w:box.w+8,h:box.p.y-box.y+18},{kind:'landmark',id:c[0]});
  if(c[0]==='miami'){
+  if(box.icon){
+   storyOval(ctx,box.p.x,box.p.y,7,3,'#ffc88b');
+   drawArt(ctx,'garden-villa',box.p.x,box.p.y,31,DPR);
+  }
   var height=Math.min(26,Math.max(16,box.h*.27));
   drawArt(ctx,'fl-heart-pin',box.p.x+box.w*.38,box.y+height*.52,height,DPR);
-  if(S.zoom>4.55&&box.p.x>-20&&box.p.x<W+20&&box.y>-40){
+  if(box.p.x>-20&&box.p.x<W+20&&box.y>-40){
+   if(S.zoom<5.7&&storyPlaque('Miami',box.p.x+(box.p.x<W*.55?68:-68),box.p.y,13))return true;
    var offset=S.zoom>=5.7&&S.zoom<7.5?5:-7;
-   if(S.zoom<5.7||!storyPlaque('Miami',box.p.x,Math.max(28,box.y+offset),15))mapPlaceLabel('Miami',box.p.x,Math.max(21,box.y+offset),15);
+   if(!storyPlaque('Miami',box.p.x,Math.max(28,box.y+offset),15))mapPlaceLabel('Miami',box.p.x,Math.max(21,box.y+offset),15);
   }
  }else if(S.zoom>=6.15){
   var district=FLORIDA_ART_DISTRICTS[c[0]];

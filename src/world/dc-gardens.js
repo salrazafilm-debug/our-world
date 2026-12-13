@@ -30,8 +30,9 @@ function drawDCGardens(g){
  g.clip();
  g.fillStyle='#90ae67';g.beginPath();g.ellipse(p.x-u*.1,p.y-u*.35,u*1.28,u*.65,0,0,7);g.fill();
  /* A quiet town edge behind the civic grounds, below the Capitol silhouette. */
- drawArt(g,'story-cottage',p.x+u*.59,p.y-u*.55,u*.33,1);
- drawArt(g,'story-cottage',p.x+u*.95,p.y-u*.52,u*.28,1);
+ drawArt(g,'garden-library',p.x+u*.59,p.y-u*.55,u*.52,DPR);
+ drawArt(g,'garden-federal',p.x+u*.95,p.y-u*.46,u*.42,DPR);
+ drawArt(g,'garden-mansion',p.x-u*.42,p.y-u*.77,u*.48,DPR);
  /* Rounded stone promenade surrounding an open central lawn. */
  g.strokeStyle='#9c916e';g.lineWidth=8;g.beginPath();g.ellipse(p.x-u*.1,p.y-u*.03,u*1.13,u*.28,0,0,7);g.stroke();
  g.strokeStyle='#e4d2a5';g.lineWidth=5;g.stroke();
@@ -43,6 +44,6 @@ function drawDCGardens(g){
   if(i<2){scenicMark(g,x-5,y+6,'#705345',12,3);scenicMark(g,x-4,y+9,'#4d493c',2,4);scenicMark(g,x+4,y+9,'#4d493c',2,4);}
  });
  var trees=[[-1.18,-.18],[-1.12,-.72],[-.85,-1.02],[.82,-.3],[.9,-.74],[.5,-1.05],[-1.06,.30],[.87,.30]];
- trees.map(function(a,i){return{x:p.x+a[0]*u,y:p.y+a[1]*u,h:u*(i%3?.42:.5),name:i%3?'pack-cherry':'pack-pine'};}).sort(function(a,b){return a.y-b.y;}).forEach(function(t){drawArt(g,t.name,t.x,t.y,t.h,1);});
+ trees.map(function(a,i){return{x:p.x+a[0]*u,y:p.y+a[1]*u,h:u*(i%3?.42:.5),name:i%3?'garden-sakura':'garden-grove'};}).sort(function(a,b){return a.y-b.y;}).forEach(function(t){drawArt(g,t.name,t.x,t.y,t.h,1);});
  g.restore();
 }

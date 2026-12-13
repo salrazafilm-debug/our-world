@@ -35,18 +35,21 @@ function marylandGrounds(g){
  g.save();g.lineCap='round';g.lineJoin='round';
 
  MD_PATHS=S.zoom>=11?[]:marylandPathPoints();
- MD_PATHS.forEach(function(a){
+ MD_PATHS.forEach(function(a,index){
   var steps=Math.max(4,Math.min(160,Math.ceil(Math.hypot(a[2].x-a[0].x,a[2].y-a[0].y)/3)));
-  var dry=false;
+  var dry=false,drive=[];
   g.beginPath();
   for(var i=0;i<=steps;i++){
    var t=i/steps,r=1-t,x=r*r*a[0].x+2*r*t*a[1].x+t*t*a[2].x,y=r*r*a[0].y+2*r*t*a[1].y+t*t*a[2].y;
-   if(!scenicLand(x,y)){dry=false;continue;}
+   if(!scenicLand(x,y)){dry=false;drive.push(null);continue;}
+   if(!repairClear(x,y,1))drive.push({x:x,y:y});else drive.push(null);
    if(dry)g.lineTo(x,y);else g.moveTo(x,y);
    dry=true;
   }
   g.strokeStyle='#f2bd88';g.lineWidth=Math.max(6,u*.115);g.stroke();
-  g.strokeStyle='#675364';g.lineWidth=Math.max(4,u*.075);g.stroke();
+  g.strokeStyle='#604b62';g.lineWidth=Math.max(4,u*.075);g.stroke();
+  g.setLineDash([4,6]);g.strokeStyle='#ffedbd';g.lineWidth=1;g.stroke();g.setLineDash([]);
+  if(S.zoom>=7.4&&S.zoom<10.35)townDrive(index===1?'beach':'bay',drive,index===1?2:1);
  });
  g.restore();
  ['e','b','m'].forEach(function(id){var a=p[id],rx=u*(id==='m'?.86:1.02),ry=u*.29;if(a.x<-rx||a.x>W+rx||a.y<-u||a.y>H+u)return;
@@ -71,6 +74,7 @@ function marylandVegetation(g){
   for(var iy=loY;iy<=hiY;iy++)for(var ix=loX;ix<=hiX;ix++){
    var lat=(iy+.12+terHash(ix,iy,141)*.76)*cell,lng=(ix+.12+terHash(ix,iy,142)*.76)*cell,weight=marylandWeight(lat,lng),rate=scenicCellWeight(ix,iy,cell,z,lv?19:12);if(weight<.2||rate<.01)continue;
    var p=proj(lat,lng),r=terHash(ix,iy,143),forest=marylandForest(lat,lng),grain=terNoise(lng*32,lat*32),h=u*(.28+terHash(ix,iy,144)*.24);
+   if(z>11.5&&Math.hypot(lat-38.89,(lng+77.03)*.78)<.033)continue;
    if(parks.some(function(b){return p.x>b.x&&p.x<b.x+b.w&&p.y>b.y&&p.y<b.y+b.h;}))continue;
    if(p.x<-45||p.x>W+45||p.y<-20||p.y>H+60||!scenicLand(p.x,p.y)||scenicAvoid(p.x,p.y,u*.34)||marylandPathNear(p.x,p.y,h*.32+5)||storyRoadNear(p.x,p.y,h*.32+5)||MD_TOWNS.some(function(a){var q=proj(a[0],a[1]);return Math.hypot(p.x-q.x,p.y-q.y)<u*.85;}))continue;
    var a=l.a*rate*weight;
@@ -81,6 +85,44 @@ function marylandVegetation(g){
  items.sort(function(a,b){return a.y-b.y;}).forEach(function(it){g.save();g.globalAlpha=it.a;drawArt(g,it.art,it.x,it.y,it.h,1);g.restore();});
 }
 function marylandLamp(g,x,y,h){storyLamp(g,x,y,h);}
+// A smaller town square at overview scale. The larger boardwalk takes
+// over as the streets separate. Keep the green inside its own dry lot.
+function bayVillage(g,p,u){
+ var z=S.zoom,alpha=cloudEase(6.58,7.7,z)*(1-cloudEase(9.55,10.25,z));
+ if(!alpha||p.m.x<-260||p.m.x>W+300||p.m.y<-310||p.m.y>H+320)return;
+ g.save();g.globalAlpha*=alpha;
+ function court(a,b,north){
+  var size=Math.min(u/58,Math.max(.54,(b.y-a.y)/127));
+  var x=Math.min(a.x,b.x)-(north?50:58)*size,y=a.y+(b.y-a.y)*.52;
+  function point(dx,dy){return{x:x+dx*size,y:y+dy*size};}
+  if(!chesapeakeFooting(x,y,24*size)||(!north&&z<8.52))return;
+  var road=[{x:a.x-9*size,y:a.y+12*size},point(8,-41),point(-33,-26),point(-36,5),point(-24,26),point(9,34),{x:b.x-10*size,y:b.y-7*size}];
+  g.save();marylandLandClip(g,{x:x-50*size,y:a.y-7,w:Math.max(a.x,b.x)-x+60*size,h:b.y-a.y+15});
+  nycRoad(g,road,.63*size,true);
+  if(z<9.8)avenueDrive(north?'bay':'beach',road.slice(1,-1),north?1:2);
+  nycRoad(g,[point(-32,8),point(-10,10),point(26,9),point(41,20)],size*.65,false);
+  storyOval(g,x,y+20*size,19*size,9*size,'#ffdb9d');
+  storyOval(g,x,y+20*size,16*size,7*size,'#83aa54');
+  g.restore();
+  function place(name,dx,dy,h){
+   var q=point(dx,dy),height=h*size;
+   if(!chesapeakeFooting(q.x,q.y,height*.52)||REPAIR.boxes.concat(CHESAPEAKE_BOXES.map(function(a){return a.box;})).some(function(box){
+    return q.x+height*.8>box.x-2&&q.x-height*.8<box.x+box.w+2&&q.y-height<box.y+box.h+2&&q.y>box.y-2;
+   }))return;
+   var box=drawArt(g,name,q.x,q.y,height,DPR);
+   if(box&&h>17)MD_TOWNBOXES.push(box);
+  }
+  place(north?'garden-firehouse':'garden-victorian',0,5,27);
+  place(north?'garden-bakery':'garden-seaglass',23,5,18);
+  place(north?'garden-sakura':'garden-lantern',-18,7,19);
+  place('pack-flowers',-11,11,8);place('pack-flowers',13,23,9);
+  place(north?'bench':'garden-gazebo',-3,23,north?7:13);
+  place('pack-bush',-14,24,7);place('garden-cherry',27,29,17);
+  storyLamp(g,x+12*size,y+8*size,11*size);
+ }
+ court(p.e,p.m,true);court(p.m,p.b,false);
+ g.restore();
+}
 function marylandDetails(g){
  /* Overlapping distant ridges establish a back-to-front relief hierarchy. */
  [[39.40,-77.35,.78],[39.48,-77.53,.62]].forEach(function(a,i){var q=proj(a[0],a[1]),u=homeArtH(S.zoom);if(q.x>-u&&q.x<W+u&&q.y>-u&&q.y<H+u&&scenicLand(q.x,q.y)&&!repairClear(q.x,q.y))drawArt(g,i?'soft-hills':'soft-ridge',q.x,q.y,u*a[2],1);});
@@ -96,6 +138,7 @@ function marylandDetails(g){
  marylandRelief(g,p.n,u);
  MD_TOWNBOXES=[];
  chesapeakeStops(g);
+ bayVillage(g,p,u);
  bayBoardwalk(g,p.b,false);
  /* Supporting towns use existing geographic names and never create new taps. */
  MD_TOWNS.forEach(function(a,i){
@@ -105,7 +148,7 @@ function marylandDetails(g){
    var x=q.x+v[0]*u,y=q.y+v[1]*u;
    /* Supporting cottages sit beside the roadway rather than over its center. */
    var center=storyRoadOffset(x,y-scale*.4,scale*.62),site={x:center.x,y:center.y+scale*.4};
-   if(scenicLand(site.x,site.y)&&!repairClear(site.x,site.y)&&!repairClear(site.x,site.y-scale*.5)){var box=drawArt(g,j===1&&i===0?'city':'story-cottage',site.x,site.y,scale*(j===1?1.15:.9),1);if(box)MD_TOWNBOXES.push(box);}
+   if(scenicLand(site.x,site.y)&&!repairClear(site.x,site.y)&&!repairClear(site.x,site.y-scale*.5)){var box=drawArt(g,j===1&&i===0?'city':['garden-federal','garden-seaglass','garden-bakery'][j],site.x,site.y,scale*(j===1?1.15:.9),1);if(box)MD_TOWNBOXES.push(box);}
   });
  });
 }
@@ -132,7 +175,7 @@ function chesapeakeFooting(x,y,w){
 }
 function chesapeakeStops(g){
  CHESAPEAKE_BOXES=[];
- var z=S.zoom;if(z<7.22)return;
+ var z=S.zoom;if(z<6.76)return;
  var u=Math.min(84,chesapeakeLandmarkH(z)),spread=1-cloudEase(9.1,10.85,z);
  CHESAPEAKE_STOPS.forEach(function(stop){
   var point=proj(stop.lat,stop.lng),scale=u*(stop.kind==='harbor'?.69:.58),site=null,half=scale*.64;
@@ -187,6 +230,7 @@ function bayTown(g,p,city,u,bank){
  function path(coords,size,ave){
   var points=coords.map(function(a){return pos(a[0],a[1]);});
   nycRoad(g,points,size*u,ave);
+  if(ave&&z>(city?10.35:9.94))avenueDrive(city?"bay":"beach",points,city?1:2);
  }
  function green(x,y,rx,ry){
   var q=pos(x,y);

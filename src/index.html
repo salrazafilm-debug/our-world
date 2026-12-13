@@ -1680,7 +1680,7 @@ function drawMapOverlays() {
   for (i = 0; i < LANDMARKS.length; i++) {
     var rl = LANDMARKS[i];
     if (!specialForCity(rl[0]) && !rl[8] && !isRevealed(rl[2], rl[3], 1.06)) continue;
-    if(z>=12.7&&rl[0]==='dc')continue;
+    if(rl[0]==='dc'||rl[0]==='nyc'||rl[0]==='miami')continue;
     var rp2 = proj(rl[2], rl[3]);
     var rsc = Math.max(2, Math.round((z > 11.4 ? 4 : (z > 10.4 ? 3 : 2)) * (rl[6] || 1)));
     var gr = SP[rl[4]], gw = gr[0].length * rsc, gh = gr.length * rsc;
@@ -1775,7 +1775,7 @@ function drawMapOverlays() {
     FLIGHT_FRAME.flight={points:fp,ctrl:ctrl};
 
     /* where the plane has got to — one slow pass, about two and a half minutes end to end */
-    var ft = ((cloudPhase % 1600) / 1600) * total, seg = 0;
+    var ft = (((cloudPhase+235) % 1600) / 1600) * total, seg = 0;
     while (seg < segLen.length - 1 && ft > segLen[seg]) { ft -= segLen[seg]; seg++; }
     var u = Math.max(0, Math.min(1, ft / (segLen[seg] || 1))), iu = 1 - u;
     var px2 = iu * iu * fp[seg].x + 2 * iu * u * ctrl[seg].x + u * u * fp[seg + 1].x;
@@ -1800,7 +1800,7 @@ function drawMapOverlays() {
     var lm = LANDMARKS[i],special=specialForCity(lm[0]);
     if(lm[0]==='nyc'&&nycWorldLandmark(lm))continue;
     if(floridaWorldLandmark(lm))continue;
-    if(z<6.1&&!LAKE_CITY_ART[lm[0]])continue;
+    if(z<6.1&&lm[0]!=='dc'&&!LAKE_CITY_ART[lm[0]])continue;
     if(LAKE_CITY_ART[lm[0]]){var cityPoint=proj(lm[2],lm[3]);if(cityPoint.x>-200&&cityPoint.x<W+200&&cityPoint.y>-180&&cityPoint.y<H+180&&drawLakeCity(lm,cityPoint))continue;}
     /* A planned stop is drawn before we get there. The moment the ground around it
        is actually cleared it stops being planned and behaves like everywhere else. */
@@ -1869,23 +1869,23 @@ function drawMapOverlays() {
     var isDC=lm[0]==='dc',height=Math.min(102,58+(z-7)*13);
     if(isDC){
       var detail=cloudEase(10.25,11.75,z),h=chesapeakeLandmarkH(z);
-      var monument=drawArt(ctx,'pack-monument',p.x-h*.66*(1-detail),p.y-4*(1-detail),z>=12?Math.max(46,86*mallSize()):h*(1.04-.56*detail),DPR);
+      var monument=drawArt(ctx,'garden-needle',p.x-h*.66*(1-detail),p.y-4*(1-detail),z>=12?Math.max(46,86*mallSize()):h*(1.04-.56*detail),DPR);
       if(monument)addHit(monument,{kind:'landmark',id:'dc'});
       var capitol=specialPoint(special,'capitol'),civic=proj(capitol.lat,capitol.lng);
       p={x:p.x+(civic.x-p.x)*detail,y:p.y+(civic.y-p.y)*detail};
-      height=Math.min(76,h*(.83-.21*detail));
-      if(z>=11.75)height=Math.max(38,73*mallSize());
+      height=Math.max(27,Math.min(76,h*(.93-.31*detail)));
+      if(z>=11.75)height=Math.max(40,83*mallSize());
       if(z>=12.1)civicBase(ctx,{x:p.x,y:p.y,h:height*.85});
     }
-    var lb = (special&&drawArt(ctx,isDC?'garden-capitol':special.worldIcon,p.x,p.y,height,DPR)) || (lm[7] ? drawSprite(ctx, SP[lm[4]], PAL[lm[4]], p.x, p.y, lsc, null) : lmDraw(lm[4], p.x, p.y, lsc));
+    var lb = (special&&drawArt(ctx,isDC?'garden-dome':special.worldIcon,p.x,p.y,height,DPR)) || (lm[7] ? drawSprite(ctx, SP[lm[4]], PAL[lm[4]], p.x, p.y, lsc, null) : lmDraw(lm[4], p.x, p.y, lsc));
     if(isDC&&z>=11.75){
       storyPlaque('US Capitol',p.x,lb.y-6,13);
       var capital=proj(38.91,-77.029);
       if(z>=12.7)storyPlaque('Washington, DC',capital.x,capital.y-15,15);
     }
-    else if(isDC&&z>=7.8&&z<9.6){
+    else if(isDC&&z<11.75){
       var dcBox=repairBox('dc');
-      if(!storyPlaque('Washington, DC',p.x,dcBox.y-10,13))storyPlaque('DC',p.x,p.y+chesapeakeLandmarkH(z)*.96,13);
+      if(!storyPlaque(z<7.6?'DC':'Washington, DC',p.x,dcBox.y-10,13))storyPlaque('DC',p.x,p.y+chesapeakeLandmarkH(z)*.55+23,13);
     }
     else if(special&&z>9.2)tryLabel(p.x,Math.max(28,lb.y-8),isDC&&z>=11.75?'US Capitol':lm[1],{size:13,fg:C.deep,bg:'rgba(255,251,253,.92)',border:C.berry});
     else if (z > 9.6) tryLabel(p.x, lb.y - 2, lm[1], { size: 13, fg: C.deep, border: C.gold, force: 1 });
@@ -2071,6 +2071,7 @@ function draw() {
   ctx.drawImage(baseCv, 0, 0, baseCv.width, baseCv.height, 0, 0, W, H);
   ctx.drawImage(scenicCv, 0, 0, scenicCv.width, scenicCv.height, 0, 0, W, H);
   ctx.imageSmoothingEnabled = true;
+  drawTownCars(ctx);
   runHooks('afterFog');
   drawMapOverlays();
   ctx.save();lakeCityClipAtmosphere();runHooks('afterOverlays');ctx.restore();
@@ -3302,8 +3303,11 @@ function paintIntroSprites() {
 }
 function linkedMapView() {
   var place = location.hash.slice(1);
+  if (place === 'east-coast') return [33.8,-77.93,5.38];
   if (place === 'florida') return [27.55, -81.76, 6.62];
   if (place === 'chesapeake') return CHESAPEAKE_MAP_VIEW;
+  if (place === 'nyc-wide') return [40.758,-73.9855,6.77];
+  if (place === 'bay-towns') return [38.839,-76.645,9.49];
   if (place === 'nyc') return [40.758,-73.9855,7.9];
   if (place === 'nyc-harbor') return [40.707,-74,11.2];
   if (place === 'central-park') return [40.831,-73.98,12];
@@ -3433,6 +3437,7 @@ function hydrateLocal() {
 //#include world/nyc-waterfront.js
 //#include world/florida-world.js
 //#include world/story-light.js
+//#include world/town-drive.js
 //#include world/dc-gardens.js
 //#include world/story-roads.js
 //#include world/osm-roads.js

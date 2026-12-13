@@ -117,6 +117,7 @@ function drawOsmRoads(g) {
         if (rd.fade <= 0.05) return;
         var lv = LV[Math.min(3, Math.floor(rd.fade * 4))], land = lv[0], span = lv[1];
         var pts = rd.pts, last = null;
+        var drive=civic && c<=1 && z>=11 && rd.fade>.8 ? [] : null;
         // A surveyed bridge may end one simplified coastline pixel short.
         // Follow its own heading only when the bank is within a short approach.
         if(rd.b && civic && pts.length>=4){
@@ -137,10 +138,18 @@ function drawOsmRoads(g) {
           if (last && ok) {
             var dx = p.x - last.x, dy = p.y - last.y, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 14)), good = true;
             if (!rd.b) for (var k = 1; k < n; k++) if (!dry(last.x + dx * k / n, last.y + dy * k / n)) { good = false; break; }
+            if(drive){
+              if(!good||!drive.length||drive[drive.length-1]!==last)drive.push(null);
+              if(good){
+                for(var j=0;j<n;j++)drive.push({x:last.x+dx*j/n,y:last.y+dy*j/n});
+                drive.push(p);
+              }
+            }
             if (good) { (rd.b ? span : land).moveTo(last.x, last.y); (rd.b ? span : land).lineTo(p.x, p.y); }
           }
           last = ok ? p : null;
         }
+        if(drive)townDrive("district",drive,1);
       });
       LV.forEach(function (lv, li) {
         var land = lv[0], span = lv[1];

@@ -41,8 +41,8 @@ function storyPlaque(text,x,y,size){
 function mallSize(){return Math.min(1.63,Math.pow(2,(S.zoom-13.36)*.76));}
 function civicPlot(it){
  var p=proj(it[2],it[3]),s=mallSize(),id=it[0];
- var h={whitehouse:53,lincoln:41,smithsonian:43,jefferson:40}[id]*s;
- if(id==='whitehouse'){p.y-=21*s;p.x-=11*s;}
+ var h={whitehouse:68,lincoln:47,smithsonian:48,jefferson:46}[id]*s;
+ if(id==='whitehouse'){p.y-=14*s;p.x-=12*s;}
  if(id==='smithsonian')p.y+=15*s;
  if(id==='jefferson')p.y+=9*s;
  return {x:p.x,y:p.y,h:h,id:id};
@@ -70,8 +70,15 @@ function mallDistrict(g){
  var plots=POIS.filter(function(it){return it[5]>=11.9;}).map(civicPlot);
  var a=proj(38.8895,-77.0353),b=proj(38.8899,-77.0091);
  plots.push({x:a.x,y:a.y,h:77*s,id:'needle'},{x:b.x,y:b.y,h:73*s,id:'capitol'});
+ // Cabinet of little garden squares on either side of the civic axis.
+ var courts=[[38.907,-77.018,'museum',46],[38.885,-77.018,'fountain',28],
+  [38.902,-77.044,'library',33],[38.897,-77.011,'grove',30],
+  [38.884,-77.046,'sakura',28],[38.9005,-77.028,'sakura',24]];
+ var parks=courts.map(function(c){
+  var q=proj(c[0],c[1]);q.h=c[3]*s;q.art='garden-'+c[2];return q;
+ }).filter(function(p){return chesapeakeFooting(p.x,p.y,p.h*.48);});
  var tl=unproj(-42,-42),br=unproj(W+42,H+42);
- var step=.00238,items=[],lots=new Map();
+ var step=.00262,items=[],lots=new Map();
  g.save();g.globalAlpha*=cloudEase(11.3,12.45,z);
  // Static lots staggered inside street blocks. Road and river tests use
  // the same data as street rendering, even when only a block edge is visible.
@@ -82,11 +89,11 @@ function mallDistrict(g){
    if(!scenicLand(x,y)||!scenicLand(x-6*s,y)||!scenicLand(x+6*s,y))continue;
    if(y>a.y-22*s&&y<a.y+21*s&&x>a.x-(a.x-proj(38.8893,-77.0502).x)&&x<b.x)continue;
    if(plots.some(function(k){return Math.abs(k.x-x)<(k.id==='needle'?15*s:k.h*.83)&&y>k.y-k.h-8*s&&y<k.y+30*s;}))continue;
-   if(osmRoadNearXY(x,y,-2))continue;
+   if(osmRoadNearXY(x,y,-2)||parks.some(function(p){return Math.abs(x-p.x)<p.h*.76&&y>p.y-p.h-4&&y<p.y+14*s;}))continue;
    var district=lat>38.893||lng>-77.006||lng<-77.057||lat<38.88;
-   var block=district&&t<.27&&lat>38.878&&scenicLand(x+10*s,y+3)&&scenicLand(x-10*s,y+3);
+   var block=district&&t<.35&&lat>38.878&&scenicLand(x+10*s,y+3)&&scenicLand(x-10*s,y+3);
    if(!block&&t<.24)continue;
-   var h=(block?14+t*32:10+terHash(i,j,18)*10)*s;
+   var h=(block?18+t*34:13+terHash(i,j,18)*13)*s;
    if(block&&osmRoadNearXY(x,y-h*.4,-2))block=false;
    var occupied=false;
    for(var row=i-1;row<=i;row++)for(var col=j-1;col<=j+1;col++){
@@ -95,7 +102,10 @@ function mallDistrict(g){
    }
    if(occupied)continue;
    lots.set(i+','+j,{x:x,y:y,h:h});
-   var name=block?(t<.08?'garden-row':'garden-block'):t>.8?'garden-cherry':'garden-oak';
+   var facades=['federal','corner','firehouse','library','victorian','bakery','block','row'];
+   var planting=['lantern','sakura','grove','oak','lantern','cherry'];
+   var palette=block?facades:planting;
+   var name='garden-'+palette[Math.floor(terHash(i,j,671)*palette.length)];
    items.push({x:x,y:y,h:h,name:name,accent:terHash(j,i,36)});
   }
  }
@@ -103,8 +113,16 @@ function mallDistrict(g){
   var h=it.h,x=it.x,y=it.y;
   storyOval(g,x+2*s,y,h*.53,h*.15,'rgba(42,32,49,.37)');
   drawArt(g,it.name,x,y,h,DPR);
-  if(it.accent<.23)storyLamp(g,x+h*.42,y+2*s,11*s);
+  if(it.accent<.36)storyLamp(g,x+h*.42,y+2*s,11*s);
   else if(it.accent>.68)drawArt(g,'pack-flowers',x-h*.39,y+2*s,h*.4,DPR);
+ });
+ parks.forEach(function(p){
+  var r=p.h*.65;
+  storyOval(g,p.x,p.y+1,r,r*.31,'#dbab6c');
+  storyOval(g,p.x,p.y,r-2,r*.24,'#547435');
+  drawArt(g,p.art,p.x,p.y,p.h,DPR);
+  drawArt(g,'pack-flowers',p.x-r*.7,p.y+4*s,9*s,DPR);
+  storyLamp(g,p.x+r*.8,p.y+2*s,13*s);
  });
  // Plant the two flanks of the Mall, kept clear of the main facades.
  var west=proj(38.8893,-77.0502);
@@ -114,7 +132,7 @@ function mallDistrict(g){
    var yy=a.y+side*(side>0?32:45)*s;
    if(!scenicLand(xx,yy)||plots.some(function(c){return Math.abs(c.x-xx)<c.h*.68&&Math.abs(c.y-yy)<c.h;}))return;
    if(k%4===0)storyLamp(g,xx,yy,15*s);
-   else drawArt(g,k%3===0?'garden-cherry':'garden-oak',xx,yy,(12+k%4*2)*s,DPR);
+   else drawArt(g,k%3===0?'garden-sakura':k%2?'garden-lantern':'garden-grove',xx,yy,(16+k%4*2)*s,DPR);
   });
  }
  // Boats only on uninterrupted strips of the Potomac.
