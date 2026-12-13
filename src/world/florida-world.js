@@ -281,7 +281,7 @@ function floridaRoads(g){
   floridaTrace(g,points,false);
   g.strokeStyle='rgba(108,118,68,.34)';g.lineWidth=roadWidth+5;g.stroke();
   g.strokeStyle='#ad826e';g.lineWidth=roadWidth+2;g.stroke();
-  g.strokeStyle=road.id==='1'?'#e3b590':'#cf9c80';g.lineWidth=roadWidth;g.stroke();
+  g.strokeStyle=road.id==='1'?'#a67b74':'#826370';g.lineWidth=roadWidth;g.stroke();
   g.strokeStyle='#fff2ca';g.lineWidth=Math.max(.8,roadWidth*.16);
   g.setLineDash(z<8?[3,6]:[5,6]);g.stroke();g.setLineDash([]);
   if(road.id&&z>=6.55)floridaRoadVerge(g,points,roadWidth);
@@ -1053,7 +1053,14 @@ function floridaArchitecture(g,scenery){
   if(b.c[0]==='miami'){
    if(scenery)miamiWaterfront(g,b,false);
    miamiCity(g,b);
-   if(scenery)miamiWaterfront(g,b,true);
+   if(scenery){
+    miamiWaterfront(g,b,true);
+    for(var k=-3;k<=3;k++){
+     var x=b.p.x+k*b.w*.12,y=b.p.y+b.h*.035;
+     if(scenicLand(x,y))storyLamp(g,x,y,Math.min(21,b.h*.12));
+     storyGlints(g,x,y+12,7,24,k);
+    }
+   }
    return;
   }
   if(scenery)floridaDistrictDetails(g,b,false);
@@ -1075,7 +1082,7 @@ function floridaStateLabel(){
  if(FLORIDA_BEACH_BOXES.length&&!window.OW_FLORIDA_ART_REVIEW){
   FLORIDA_BEACH_BOXES.forEach(function(box){addHit(box,{kind:'landmark',id:'miami'});});
   var beach=FLORIDA_BEACH_BOXES[0];
-  if(S.zoom>=9.65)mapPlaceLabel('South Beach',beach.x+beach.w*.5,beach.y-8,14);
+  if(S.zoom>=9.65)storyPlaque('South Beach',beach.x+beach.w*.5,beach.y-8,13);
  }
  if(window.OW_FLORIDA_ART_REVIEW||S.zoom<5.6||S.zoom>8.15)return;
  var p=proj(27.48,-81.48);
@@ -1091,11 +1098,11 @@ function floridaWorldLandmark(lm){
   drawArt(ctx,'fl-heart-pin',box.p.x+box.w*.38,box.y+height*.52,height,DPR);
   if(S.zoom>4.55){
    var offset=S.zoom>=5.7&&S.zoom<7.5?5:-7;
-   mapPlaceLabel('Miami',box.p.x,Math.max(21,box.y+offset),S.zoom<5.7?15:17);
+   if(S.zoom<5.7||!storyPlaque('Miami',box.p.x,Math.max(28,box.y+offset),15))mapPlaceLabel('Miami',box.p.x,Math.max(21,box.y+offset),15);
   }
  }else if(S.zoom>=6.15){
   var district=FLORIDA_ART_DISTRICTS[c[0]];
-  mapPlaceLabel(c[1],box.p.x,Math.max(21,box.y-7),district?15:13);
+  if(!district||!storyPlaque(c[1],box.p.x,Math.max(25,box.y-5),12))mapPlaceLabel(c[1],box.p.x,Math.max(21,box.y-7),district?15:13);
  }
  return true;
 }

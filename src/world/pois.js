@@ -132,9 +132,16 @@ HOOKS.beforePins.push(function () {
     if(airport&&!labelFree({x:p.x-17,y:p.y-31,w:34,h:35}))return;
     var s = airport?2:civic?Math.min(3,1.5+Math.max(0,z-12.8)*.4):poiScale(z,it[5]);
     var a = Math.min(1, (z - it[5]) / 0.5 + 0.35), b;
-    if(civic&&it[0]==='whitehouse')p.x+=28*(1-cloudEase(12.5,13.35,z));
+    if(civic)p=civicPlot(it);
     ctx.save(); ctx.globalAlpha = a;
-    if (/^art:/.test(it[4])) {
+    if(civic){
+      civicBase(ctx,p);
+      b=drawArt(ctx,'garden-'+it[0],p.x,p.y,p.h,DPR);
+    }else if(airport&&scenicLand(p.x,p.y)){
+      var ah=Math.min(43,21+Math.max(0,z-10)*6);
+      while(ah>13&&(!scenicLand(p.x-ah*.7,p.y)||!scenicLand(p.x+ah*.7,p.y)))ah-=3;
+      b=drawArt(ctx,'garden-airport',p.x,p.y,ah,DPR);
+    }else if (/^art:/.test(it[4])) {
       /* a painted picture, kept well under the castle's size: about 40% of a home's height, growing gently with zoom */
       var ph = homeArtH(z) * 0.82;                                   /* the same height as the post office */
       ctx.fillStyle = 'rgba(60,40,50,.2)'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 2, ph * 0.5, ph * 0.1, 0, 0, 7); ctx.fill();
@@ -146,7 +153,15 @@ HOOKS.beforePins.push(function () {
     ctx.restore();
     if (!b) return;
     addHit({ x: b.x - 6, y: b.y - 6, w: b.w + 12, h: b.h + 12 }, { kind: 'poi', id: it[0] });
-    if ((civic&&z>=12.28||z>it[5]+.6)&&!/^art:/.test(it[4])) mapPlaceLabel(it[1],p.x,b.y-5,12);      /* a painted picture speaks for itself */
+    if(civic&&z>=12.8){
+      var label=it[1].replace(/^The /,'');
+      if(it[0]==='lincoln'&&W<510)label='Lincoln';
+      if(!storyPlaque(label,p.x,b.y-5,12)){
+       if(it[0]==='smithsonian')storyPlaque('Smithsonian',p.x+16,b.y-29,12);
+       else if(it[0]==='jefferson')storyPlaque(label,p.x,p.y+35,12);
+       else if(z>13)storyPlaque(label,p.x,b.y-28,12);
+      }
+    }else if(!civic&&z>it[5]+.6&&!/^art:/.test(it[4]))mapPlaceLabel(it[1],p.x,b.y-5,12);      /* a painted picture speaks for itself */
     labelBoxes.push({ x: b.x - 3, y: b.y - 3, w: b.w + 6, h: b.h + 6 });
   });
 });

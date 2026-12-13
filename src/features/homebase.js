@@ -56,7 +56,7 @@ function drawHeartBadge(x, y, color) {
   ctx.restore();
   drawSprite(ctx, SP.heart, { h: color, o: '#6E2549' }, x, y + 7, 2, null);
 }
-function pill(x, y, text) { if(S.zoom>9.4)tryLabel(x, y, text, { size: 13 }); }
+function pill(x, y, text) { if(S.zoom>=7.9)storyPlaque(text,x,y+12,13); }
 HOOKS.afterOverlays.push(function(){
   if(S.mode!=='map')return;
   var p=repairPoint('mail'),h=chesapeakeLandmarkH(S.zoom);p={x:p.x+h*.63,y:p.y-h*.48};
@@ -64,10 +64,11 @@ HOOKS.afterOverlays.push(function(){
   drawHeartBadge(p.x,p.y,C.pink);
 });
 HOOKS.beforePins.push(function () {
-  if (S.mode !== 'map' || S.zoom > 9.8) return;
+  if (S.mode !== 'map' || S.zoom > 12.2) return;
   ['elena', 'bruce'].forEach(function (k) {
     var b = HOMEBOXES[k]; if (!b) return;
-    if (HB_LABEL[k]) pill(b.x + b.w / 2, b.y + b.h + 24, HB_LABEL[k]);
+    var label=k==='elena'?'Arnold':HB_LABEL[k];
+    if(!storyPlaque(label,b.x+b.w/2,b.y+b.h+35,12))storyPlaque(label,b.x+b.w/2,b.y-16,12);
   });
   HOMEBASE.forEach(function (h) {
     var b = HBBOX[h.id]; if (!b) return;

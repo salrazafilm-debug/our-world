@@ -23,6 +23,8 @@ SOFT_FOLIAGE['fl-arched-bridge']='art/world/florida/roads-bridges/arched-bridge.
 var CARTOON_CLOUDS=[0,1,2,3,4,5].map(function(i){var name='soft-cloud-'+i;SOFT_FOLIAGE[name]='art/world/soft-clouds/cloud-'+i+'.png';return name;});
 function cartoonCloudReady(){return CARTOON_CLOUDS.every(function(name){return artLoad(name).ok;});}
 var SOFT_ASPECT_LIMIT={'story-castle':.8,'castle-pink':.8,'blue-cottage-map':1.6,'civic-post-office':1.35};
+['pier','airport','row','ferry','whitehouse','capitol','lincoln','jefferson','smithsonian','harbor','block','oak','cherry'].forEach(function(k){SOFT_FOLIAGE['garden-'+k]='art/garden-'+k+'.png';});
+['oak','cherry'].forEach(function(k){SOFT_FOLIAGE['pack-'+k]=SOFT_FOLIAGE['garden-'+k];});
 var ART = {}, ARTSIZED = {}, SOFT_SOURCES = {};
 function artLoad(name) {
   if (ART[name]) return ART[name];

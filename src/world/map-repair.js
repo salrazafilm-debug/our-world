@@ -2,7 +2,7 @@
 var FLIGHT_FRAME={plane:null,flight:null};
 var REPAIR={key:'',points:{},boxes:[]};
 var CHESAPEAKE_MAP_VIEW=[38.91,-76.96,8.02];
-var DC_MAP_VIEW=[38.8885,-77.027,12.45];
+var DC_MAP_VIEW=[38.8897,-77.029,13.34];
 function chesapeakeLandmarkH(z){return homeArtH(z)*(.78+.22*cloudEase(8.55,11,z));}
 function repairPrepare(){
  var key=[S.center.lat,S.center.lng,S.zoom,W,H].join('/');if(key===REPAIR.key)return;

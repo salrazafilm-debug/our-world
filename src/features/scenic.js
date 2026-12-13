@@ -62,14 +62,24 @@ function scenicWaterfall(g, place) {
   if (p.x<-60||p.x>W+60||p.y<-60||p.y>H+60) return;
   drawArt(g,'soft-waterfall',p.x,p.y+16,Math.max(34,Math.min(70,24+S.zoom*4)),1);
 }
-function scenicPier(g, place) {
-  var p=proj(place.lat,place.lng);
-  if (p.x<-80||p.x>W+80||p.y<-80||p.y>H+80) return;
-  var shore=null;
-  for(var i=24;i<78;i+=6) if(terrainAt(p.x+i,p.y+i*.36)==='water'){shore={x:p.x+i,y:p.y+i*.36};break;}
-  if(!shore)return;
-  var h=homeArtH(S.zoom)*.65;
-  drawArt(g,'story-pier',shore.x+h*.22,shore.y+h*.18,h,1);
+function scenicPier(g,place){
+ var z=S.zoom,p=homeDisplayPos(place.who,z),u=chesapeakeLandmarkH(z);
+ if(z<7.45||p.x<-180||p.x>W+90||p.y<-80||p.y>H+130)return;
+ // Find the first contiguous strip of water east of the displayed house.
+ var y=p.y+u*.14;
+ for(var i=0;i<155;i+=2){
+  var shore=p.x+i;
+  if(!scenicLand(shore-3,y)||terrainAt(shore+2,y)!=='water')continue;
+  var run=0;
+  while(run<Math.min(155,u*1.37)&&terrainAt(shore+run+2,y)==='water')run+=2;
+  if(run<23)continue;
+  var w=run+6;
+  drawArt(g,'garden-pier',shore+w*.5-7,y+w*.06,w*.6,DPR);
+  for(var j=1;j<5;j++)storyGlints(g,shore+w*j*.16,y+4,7,u*.57,j);
+  if(run>46&&terrainAt(shore+run*.52,y+u*.7)==='water')
+   drawArt(g,'garden-ferry',shore+run*.52,y+u*.7,u*.17,DPR);
+  break;
+ }
 }
 function scenicMark(g, x, y, color, w, h) {
   g.fillStyle = color; g.fillRect(Math.round(x), Math.round(y), w, h);
@@ -130,18 +140,26 @@ function scenicGround(g) {
  var left=lngToWX(S.center.lng,z)-W/2,top=latToWY(S.center.lat,z)-H/2,details=[];
  var detail=Math.max(0,Math.min(1,(z-5)/3));
  for(var y=0;y<H;y+=step)for(var x=0;x<W;x+=step){
-  if(!scenicLand(x,y))continue;
+  if(!scenicLand(x,y)){
+   if(terrainAt(x,y)==='water'){
+    var h=terHash(Math.floor((left+x)/8),Math.floor((top+y)/8),24);
+    var wi=((y/step)*cols+x/step)*4;
+    pixels[wi]=8;pixels[wi+1]=48;pixels[wi+2]=120;pixels[wi+3]=35+23*h;
+    if(h<.105)scenicMark(g,x,y,'rgba(255,247,213,.49)',4+25*h,1);
+   }
+   continue;
+  }
   var lat=lats[y/step],lng=lngs[x/step],continental=terNoise(lng/3,lat/3);
   var n=terNoise(lng/.12,lat/.12)*detail+continental*(1-detail),broad=terNoise(lng/.65,lat/.65)*detail+continental*(1-detail);
   var shade=n*.4+broad*.6,dark=shade>.5,alpha=dark?Math.min(.26,(shade-.5)*.8):Math.min(.22,(.5-shade)*.7);
-  var r=dark?31:243,gr=dark?85:220,b=dark?58:133,texture=broad>.5?moss:grass;
+  var r=dark?14:209,gr=dark?58:192,b=dark?42:74,texture=broad>.5?moss:grass;
   if(texture){
    var tx=((Math.floor(left+x)%texture.w)+texture.w)%texture.w,ty=((Math.floor(top+y)%texture.h)+texture.h)%texture.h,k=(ty*texture.w+tx)*4;
-   var ta=.14*texture.data[k+3]/255,a=ta+alpha*(1-ta);
+   var ta=.085*texture.data[k+3]/255,a=ta+alpha*(1-ta);
    r=(texture.data[k]*ta+r*alpha*(1-ta))/a;gr=(texture.data[k+1]*ta+gr*alpha*(1-ta))/a;b=(texture.data[k+2]*ta+b*alpha*(1-ta))/a;alpha=a;
   }
   var i=((y/step)*cols+x/step)*4;pixels[i]=r;pixels[i+1]=gr;pixels[i+2]=b;pixels[i+3]=alpha*255;
-  var band=(shade*12)%1;if(z>9.5&&band<.025&&broad>.58&&!(NYC_WORLD.visible&&NYC_WORLD.ready&&Math.abs(lat-40.735)<.16&&Math.abs(lng+73.99)<.21))details.push({x:x,y:y});
+  var band=(shade*12)%1;if(z>9.5&&marylandWeight(lat,lng)<.05&&band<.025&&broad>.58&&!(NYC_WORLD.visible&&NYC_WORLD.ready&&Math.abs(lat-40.735)<.16&&Math.abs(lng+73.99)<.21))details.push({x:x,y:y});
  }
  raster.g.putImageData(raster.image,0,0);
  g.save();g.imageSmoothingEnabled=false;g.drawImage(raster.cv,0,0,cols,rows,0,0,cols*step,rows*step);g.restore();
