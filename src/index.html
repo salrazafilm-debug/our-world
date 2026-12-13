@@ -2056,6 +2056,7 @@ function draw() {
   if ('textRendering' in ctx) ctx.textRendering = 'optimizeSpeed';     /* no joined "fi" in map labels */
   ctx.clearRect(0, 0, W, H);
   if(drawSpecialRegion()){specialDrawFade();return;}
+  if(S.mode==='map'&&!SPECIAL.animation&&S.zoom>ordinaryZoomLimit(S.center)){S.zoom=ordinaryZoomLimit(S.center);baseDirty=true;}
   repairPrepare();nycPrepare();floridaPrepare();FLIGHT_FRAME.plane=null;FLIGHT_FRAME.flight=null;
 
   if (S.mode === 'globe') {
@@ -2159,6 +2160,12 @@ function clearPt(e) { delete pts[e.pointerId]; if (Object.keys(pts).length < 2) 
 cv.addEventListener('pointerup', clearPt);
 cv.addEventListener('pointercancel', clearPt);
 
+// Keep the Mall in the range where its streets and landmarks scale together.
+function ordinaryZoomLimit(center){
+ var radius=Math.hypot(center.lat-38.89,(center.lng+77.029)*.78);
+ var close=13.39+.61*cloudEase(410,750,W);
+ return close+(16.5-close)*cloudEase(.052,.095,radius);
+}
 function zoomBy(d, at) {
   if(SPECIAL.active){specialZoom(d,at);return;}
   if(SPECIAL.animation)return;
@@ -2170,7 +2177,7 @@ function zoomBy(d, at) {
     draw(); return;
   }
   var before = at ? unproj(at.x, at.y) : null;
-  var nz = Math.max(2.8, Math.min(16.5, S.zoom + d * 3));      /* deeper zoom: room for many memories in one city */
+  var nz = Math.max(2.8, Math.min(ordinaryZoomLimit(S.center), S.zoom + d * 3));      /* deeper zoom: room for many memories in one city */
   if (nz <= 2.82 && d < 0) { if (performance.now() - lastModeSwitch < 350) return; enterGlobe(); return; }
   S.zoom = nz;
   if (before && at) {

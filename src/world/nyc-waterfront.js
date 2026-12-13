@@ -81,6 +81,15 @@ function nycHarborBase(g,pixel){
  var x=(p.x-b.x)/s,y=(p.y-b.y)/s,lx=(lib.x-b.x)/s,ly=(lib.y-b.y)/s;
  g.save();g.translate(b.x/pixel,b.y/pixel);g.scale(s/pixel,s/pixel);
  g.globalAlpha=n.wharf;g.lineJoin='round';g.lineCap='round';
+ // Two built-up riverbanks support the avenues all the way to the ramps.
+ // Paint these into the sampled land layer before cutting the channel.
+ g.save();g.translate(x,y);
+ g.beginPath();g.moveTo(-194,23);g.lineTo(-193,-82);
+ g.quadraticCurveTo(-176,-155,-100,-169);g.lineTo(113,-185);
+ g.quadraticCurveTo(179,-177,181,-89);g.lineTo(177,6);
+ g.quadraticCurveTo(170,67,118,74);g.lineTo(-125,84);
+ g.quadraticCurveTo(-186,79,-194,23);
+ g.fillStyle='#7e9849';g.fill();g.restore();
  // Small quay extensions give each tower a physical landing at regional scale.
  function quay(side){
   g.beginPath();g.moveTo(x+side*169,y-60);
@@ -91,6 +100,13 @@ function nycHarborBase(g,pixel){
   g.strokeStyle='#edd096';g.lineWidth=5;g.stroke();g.fillStyle='#718f40';g.fill();
  }
  quay(-1);quay(1);
+ // A pair of small brick waterfront terraces flanking the bridge.
+ [-1,1].forEach(function(side){
+  g.beginPath();g.moveTo(side*48,-38);g.lineTo(side*137,-50);
+  g.quadraticCurveTo(side*162,2,side*126,13);g.lineTo(side*79,20);
+  g.quadraticCurveTo(side*49,24,side*48,-38);
+  g.fillStyle='#759448';g.strokeStyle='#e6bd92';g.lineWidth=5;g.stroke();g.fill();
+ });
  // Fill the seam between the two landing gardens, behind the water.
  g.beginPath();g.moveTo(x-145,y-46);g.lineTo(x+163,y-51);g.lineTo(84,-22);g.lineTo(-80,-22);g.closePath();g.fill();
  // Narrow inlet opening into the bay. Keep a continuous water bed around Liberty.
@@ -113,7 +129,7 @@ function nycRoad(g,points,s,avenue){
   var a=points[i],b=points[i+1];g.quadraticCurveTo(a.x,a.y,(a.x+b.x)/2,(a.y+b.y)/2);
  }
  var last=points[points.length-1];g.lineTo(last.x,last.y);
- var bands=avenue?[[10,'#806258'],[8,'#ebc7a2'],[6,'#95838a']]:[[7,'#9d8867'],[5,'#efcd99']];
+ var bands=avenue?[[11,'#724652'],[9,'#f1be86'],[7,'#53475d']]:[[7,'#9d8867'],[5,'#efcd99']];
  bands.forEach(function(a){g.strokeStyle=a[1];g.lineWidth=a[0]*s;g.stroke();});
  if(avenue){g.setLineDash([5*s,5*s]);g.strokeStyle='#fff1c1';g.lineWidth=1.1*s;g.stroke();}
  g.restore();
@@ -132,7 +148,7 @@ function nycGround(g){
  [[-120,13,47],[-75,9,35],[-24,1,21],[54,-12,1]].forEach(function(a){
   nycRoad(g,places([[a[0],a[1]],[a[0]+5,a[2]]]),s*.72,false);
  });
- if(S.zoom>7.1){g.save();g.globalAlpha*=cloudEase(7.1,7.55,S.zoom);nycRoad(g,places(NYC_TRAIL),s,false);g.restore();}
+
  if(!b.hidden){
   g.save();g.globalAlpha*=n.wharf;
   [-1,1].forEach(function(side){
@@ -188,6 +204,113 @@ function nycGround(g){
   g.restore();
  }
 }
+// All cross streets, terraces and stoops share the miniature's coordinate system.
+function nycDistricts(g){
+ var n=NYC_WORLD,s=n.scale,p=n.anchor,b=n.parts[3];
+ if(S.zoom<6.85)return;
+ g.save();g.globalAlpha*=cloudEase(6.85,7.65,S.zoom);
+ function land(x,y){
+  var q=nycPoint(x,y);
+  // The interior of the authored blocks is stable, including offscreen
+  // corners where the terrain pixel sampler cannot report a value.
+  if(Math.abs(x)<171&&y>-143&&y<11)return true;
+  return scenicLand(q.x,q.y);
+ }
+ function road(list,size){
+  var pts=list.map(function(t){return nycPoint(t[0],t[1]);});
+  nycRoad(g,pts,s*size,true);
+ }
+ function sprite(id,x,y,h){
+  var q=nycPoint(x,y);
+  return drawArt(g,id,q.x,q.y,h*s,DPR);
+ }
+ function lamp(x,y,h){var q=nycPoint(x,y);storyLamp(g,q.x,q.y,h*s);}
+ function block(id,x,y,h){
+  var a=artLoad('garden-'+id);if(!a.ok)return;
+  var r=h*a.img.width/a.img.height*.5;
+  if(![-1,-.5,0,.5,1].every(function(k){return land(x+k*r,y);}))return;
+  var q=nycPoint(x,y);
+  storyOval(g,q.x+2*s,q.y+2*s,(r+2)*s,4*s,'rgba(57,33,51,.40)');
+  g.fillStyle='#e9b997';g.fillRect(q.x-(r+1)*s,q.y-3*s,(2*r+2)*s,6*s);
+  sprite('garden-'+id,x,y,h);
+  if(h<46){lamp(x-r+1,y+3,12);lamp(x+r-1,y+3,12);}
+ }
+ // Tree-lined block courtyards, each lower than the Empire State roof.
+ [[-144,-80,29,20],[-30,-89,41,22],[78,-93,53,27],[8,-43,60,14],[-117,-41,48,18]].forEach(function(a){
+  var q=nycPoint(a[0],a[1]);storyOval(g,q.x,q.y,a[2]*s,a[3]*s,'#597347');
+ });
+ // Park Avenue, Broadway and a short loop through the west side.
+ road([[-159,61],[-190,29],[-188,-69],[-172,-137],[-122,-163],[-59,-171]],.94);
+ road([[149,-20],[175,-53],[168,-142],[143,-174],[105,-184]],.84);
+ road([[-182,-91],[-102,-113],[-26,-126],[80,-132],[168,-141]],.67);
+ road([[-188,-35],[-134,-47],[-52,-65],[166,-96]],.6);
+ road([[-151,50],[-153,-6],[-139,-103],[-110,-140],[-121,-163]],.63);
+ road([[156,-6],[126,-66],[121,-138],[103,-180]],.64);
+ // A quieter crown below the park. Leave a central notch for the nameplate.
+ [['flats',-109,-120,24],['row',99,-142,23],['block',145,-146,23],
+  ['midtown',-76,-71,61],['midtown',71,-77,57],
+  ['flats',2,-73,32],['block',-65,-33,33],['row',-130,-42,23],['block',31,-46,30],
+  ['block',-157,-61,34],['flats',-118,-62,32],
+  ['flats',130,-91,26],['block',149,-55,33],
+  ['row',-160,-18,24],['flats',-162,13,20]].forEach(function(a){block.apply(null,a);});
+ [[-172,-96],[-154,-107],[-112,-119],[-85,-123],[78,-138],[115,-141],[159,-147],[-181,-40],[-183,11],[167,-48],[171,-88],[163,-129]].forEach(function(v,i){
+  if(!land(v[0],v[1]))return;
+  lamp(v[0],v[1],15);
+  sprite(i%3?'garden-oak':'garden-cherry',v[0]-9,v[1]+3,15+i%4*2);
+ });
+ // Lower river neighborhoods sit on the actual banks even as the bridge moves.
+ var dx=(b.x-p.x)/s,dy=(b.y-p.y)/s;
+ function riverside(side){
+  var end=dx+side*70;
+  road([[end,dy-19],[end+side*14,dy-14],[end+side*31,dy+4],[end+side*52,dy+3]],.66);
+  block(side<0?'flats':'row',end+side*41,dy-6,23);
+  if(side<0)block('block',end+side*68,dy-9,23);
+  for(var i=0;i<4;i++){
+   var x=end+side*(14+i*16),y=dy+6+i%2*6;
+   if(land(x,y)){sprite(i%2?'garden-cherry':'garden-oak',x,y,15+i*2);lamp(x-7,y+3,11);}
+  }
+ }
+ if(!b.hidden){
+  riverside(-1);riverside(1);
+  // Street trees on the western slope and along the lake path.
+  [[-161,-155,37],[-147,-165,25],[-128,-169,31],[-102,-181,30],[-93,-156,16],
+   [-80,-145,20],[-62,-154,14],[122,-169,21],[146,-185,30],[153,-161,25],
+   [-135,111,24],[-154,120,36],[-124,135,21],[-119,153,29],[-97,155,22],[-90,168,30],
+   [-128,184,25],[-101,193,35],[-114,206,25],[-152,208,40],[-173,213,34],
+   [-146,246,26],[-120,246,30],[-99,268,28],[-122,280,37]].forEach(function(a,i){
+    if(!land(a[0],a[1]))return;
+    sprite(i%4===1?'garden-cherry':i%4===2?'pack-pine':'garden-oak',a[0],a[1],a[2]);
+    if(i%2===0)sprite('pack-flowers',a[0]+8,a[1]+4,10);
+  });
+  block('row',-104,87,21);
+
+  block('block',-147,-33,18);
+  block('row',-28,-17,27);
+  block('flats',-125,-17,26);
+  block('block',-45,-30,35);
+  block('block',-79,-21,27);
+  [[-147,59],[-114,50],[-81,57],[-59,72],[-51,90],[-25,47],[48,25],[128,14],[134,37]].forEach(function(a,i){
+   if(land(a[0],a[1])){
+    sprite(i%3?'garden-oak':'garden-cherry',a[0],a[1],i%2?15:20);
+    lamp(a[0]-7,a[1]+1,12);
+   }
+  });
+  // Short planted walks between the park, storefronts and ferry slips.
+  [[-156,37],[-136,28],[-105,21],[-69,13],[-35,12],[2,5],[48,-8],[91,-13],[138,-20],
+   [-133,74],[-119,83],[-108,93],[-146,91],[-99,119],[117,53],[125,64],[138,59]].forEach(function(a,i){
+    if(!land(a[0],a[1]))return;
+    sprite(i%3===0?'garden-cherry':'garden-oak',a[0],a[1],i<9?13:22);
+    sprite('pack-flowers',a[0]-5,a[1]+3,8);
+    if(i%2)lamp(a[0]+7,a[1]+3,12);
+  });
+  var mooring=nycPoint(dx+45,dy+16);
+  if(terrainAt(mooring.x-30*s,mooring.y)==='water'&&scenicLand(mooring.x,mooring.y)){
+   sprite('garden-marina',dx+29,dy+16,15);
+   storyGlints(g,mooring.x-26*s,mooring.y+4*s,7*s,21*s,8);
+  }
+ }
+ g.restore();
+}
 function nycPark(g){
  var n=NYC_WORLD,s=n.scale,p=n.park;
  if(S.zoom<7.1||!nycOnScreen(p.x,p.y,135*s))return;
@@ -200,7 +323,7 @@ function nycPark(g){
  function trail(list){nycRoad(g,list.map(function(a){return q(a[0],a[1]);}),s*.73,false);}
  oval(-3,1,104,49,-.12,'#91b667');oval(-24,-10,62,32,-.17,'#b7cd72');
  trail([[-70,42],[-108,21],[-100,-16],[-61,-33],[37,-44],[96,-27],[101,4],[56,33],[5,40],[-70,42]]);
- trail([[92,9],[125,16],[143,44],[157,111],[146,173],[133,191]]);
+ trail([[92,9],[125,16],[130,41]]);
  [[-93,-4,31],[-65,-26,36],[-25,-34,28],[5,-36,25],[57,-39,34],[83,-24,32],[95,-12,28]].forEach(function(a,i){
   art(i%3===0?'pack-cherry':i%3===1?'pack-oak':'pack-pine',a[0],a[1],a[2]);
  });
@@ -281,7 +404,7 @@ function drawNYCScenery(g){
  nycUpdateBoxes();
  /* Below the DMV scale, smoothly simplify supporting terrain, not the city.
     Avoid oversized garden trails spreading into neighboring regions afar. */
- g.save();g.globalAlpha=cloudEase(6.85,7.5,S.zoom);nycGround(g);nycGardens(g);nycPark(g);g.restore();nycUpdateBoxes();
+ g.save();g.globalAlpha=cloudEase(6.85,7.5,S.zoom);nycGround(g);nycGardens(g);nycDistricts(g);nycPark(g);g.restore();nycUpdateBoxes();
  n.parts.filter(function(p){return !p.hidden;}).sort(function(a,b){return a.y-b.y;}).forEach(function(p){
   g.save();if(p.id==='bridge')g.globalAlpha=n.wharf;
   g.save();g.globalAlpha*=.18;g.fillStyle='#4c4257';g.beginPath();g.ellipse(p.x,p.y,p.w*.45,6*n.scale,0,0,7);g.fill();g.restore();
