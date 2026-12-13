@@ -1655,6 +1655,7 @@ function drawMapOverlays() {
   var z = S.zoom, i, p;
   // Hold space for towns and memories before any lower-priority captions.
   CHESAPEAKE_BOXES.forEach(function(t){labelBoxes.push(t.box);});
+  MD_TOWNBOXES.forEach(function(b){labelBoxes.push(b);});
   S.memories.forEach(function(m){
     var pt=proj(m.lat,m.lng),r=memHeartScale(z)*4;
     if(pt.x>=0&&pt.x<=W&&pt.y>=0&&pt.y<=H&&isRevealed(m.lat,m.lng,1.06))
@@ -3307,8 +3308,8 @@ function linkedMapView() {
   if (place === 'nyc-harbor') return [40.707,-74,11.2];
   if (place === 'central-park') return [40.831,-73.98,12];
   if (place === 'mall') return [38.89,-77.029,14];
-  if (place === 'beach-home') return [38.6935,-76.506,10.65];
-  if (place === 'annapolis') return [38.986,-76.50,11.35];
+  if (place === 'beach-home') return [38.695,-76.55,10.65];
+  if (place === 'annapolis') return [38.948,-76.498,11.85];
   if (place === 'rock-creek') return [38.95,-77.045,12.25];
   if (place === 'dc') return DC_MAP_VIEW;
   var district = FLORIDA_DISTRICT_VIEWS[place === 'keys' ? 'key-west' : place];

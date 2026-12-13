@@ -169,7 +169,7 @@ function drawScenic() {
   SCENIC_AVOID=[HOMES.bruce,HOMES.elena].concat(HOMEBASE,LANDMARKS.map(function(l){return{lat:l[2],lng:l[3]};}),(typeof POIS!=='undefined'?POIS:[]).map(function(p){return{lat:p[2],lng:p[3]};}),S.memories,S.plans||[]).map(function(p){return proj(p.lat,p.lng);});
   var g = scenicCtx, z = S.zoom;
   g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
-  if (!TER.on) { CHESAPEAKE_BOXES=[]; floridaArchitecture(g,false); return; }
+  if (!TER.on) { CHESAPEAKE_BOXES=[]; MD_TOWNBOXES=[]; floridaArchitecture(g,false); return; }
   scenicGround(g);
   scenicCoast(g);
   marylandGrounds(g);
